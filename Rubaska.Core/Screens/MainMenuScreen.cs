@@ -136,7 +136,7 @@ class MainMenuScreen : MenuScreen
         {
             if (!level.ReachedExit)
             {
-                level.Player.Movement = 1.0f;
+                level.Player.Movement = new Vector2(1.0f, 0.0f);
 
                 // Maybe get it to jump after moving??
                 level.Player.Move(gameTime);

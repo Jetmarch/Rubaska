@@ -47,7 +47,7 @@ namespace Rubaska.Core
 
         private List<Enemy> enemies = new List<Enemy>();
 
-        // Key locations in the level.        
+        // Key locations in the level.
         private Vector2 start;
         private Point exit = InvalidPosition;
 
@@ -256,7 +256,7 @@ namespace Rubaska.Core
             // Load font
             hudFont = content.Load<SpriteFont>("Fonts/Hud");
 
-            // Our backpack to store the collected gems :) 
+            // Our backpack to store the collected gems :)
             backpack = content.Load<Texture2D>("Sprites/backpack");
 
             // Hook into the GemCollected event
@@ -588,7 +588,7 @@ namespace Rubaska.Core
                 {
                     timeTaken += gameTime.ElapsedGameTime;
 
-                    Player.Update(gameTime, inputState, displayOrientation);
+                    Player.Update(gameTime, inputState);
 
                     // Parallax Scroll if necessary
                     UpdateCamera(screenManager.BaseScreenSize);
@@ -599,7 +599,6 @@ namespace Rubaska.Core
                     // his bounding rectangle contains the center of the exit tile. They can only
                     // exit when they have collected all of the gems.
                     if (Player.IsAlive &&
-                        Player.IsOnGround &&
                         Player.BoundingRectangle.Contains(exit))
                     {
                         OnExitReached();
@@ -776,6 +775,12 @@ namespace Rubaska.Core
 
             // Draw the player.
             Player.Draw(gameTime, spriteBatch);
+            Vector2 velocityPosition = new Vector2(
+                20,
+                40
+            );
+            var drawableString = $"Movement: {Player.Movement} Position: {Player.Position} Velocity: {Player.Velocity}";
+            DrawShadowedString(spriteBatch, hudFont, drawableString, velocityPosition, Color.Yellow);
 
             // Draw visible enemies.
             foreach (Enemy enemy in enemies)
