@@ -410,7 +410,7 @@ namespace Rubaska.Core
 
             // Kill player if they fall below the level
             if (BoundingRectangle.Top >= level.Height * Tile.Height)
-                OnKilled(null);
+                level.OnPlayerKilled(null);
 
             // Store bottom position for next frame's platform detection
             previousBottom = bounds.Bottom;

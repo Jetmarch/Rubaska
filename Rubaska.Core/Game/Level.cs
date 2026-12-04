@@ -92,6 +92,9 @@ namespace Rubaska.Core
 
         private const int PointsPerSecond = 5;
 
+        private const float PlayerDeathShakeIntensity = 12f;
+        private const float GemCollectShakeIntensity = 3f;
+
         int gemsCollected;
 
         /// <summary>
@@ -695,6 +698,8 @@ namespace Rubaska.Core
         /// <param name="collectedBy">The player who collected this gem.</param>
         private void OnGemCollected(Gem gem, Player collectedBy)
         {
+            camera.Shake(GemCollectShakeIntensity);
+
             // Call any associated events
             GemCollected?.Invoke(this, new(gem, collectedBy));
         }
@@ -706,8 +711,9 @@ namespace Rubaska.Core
         /// The enemy who killed the player. This is null if the player was not killed by an
         /// enemy, such as when a player falls into a hole.
         /// </param>
-        private void OnPlayerKilled(Enemy killedBy)
+        internal void OnPlayerKilled(Enemy killedBy)
         {
+            camera.Shake(PlayerDeathShakeIntensity);
             Player.OnKilled(killedBy);
         }
 
