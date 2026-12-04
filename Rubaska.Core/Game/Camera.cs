@@ -1,56 +1,101 @@
 using System;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace Rubaska.Core
 {
-	/// <summary>
-	/// Represents a camera in 2D space
-	/// Follows a specified target by lerping position every frame
-	/// Must be updated AFTER all game logic
-	/// </summary>
-	class Camera
-	{
+    /// <summary>
+    /// Represents a camera in 2D space
+    /// Follows a specified target by lerping position every frame
+    /// Must be updated AFTER all game logic
+    /// </summary>
+    class Camera2D
+    {
+        private const float ShakeDecay = 30f;
+        private static readonly Random random = new Random();
 
-		private Vector2 _position;
-		private Matrix _viewMatrix;
-		private float _shake;
-		private Target _target;
-		private float _followSpeed;
-		
+        private float _shake;
+        private float _followSpeed = 5f;
+        private Vector2 _position;
 
-		/// <summary>
-		/// Constructs a camera object with specified player-target
-		/// </summary>
-		public Camera(Target target)
-		{
-			_target = target;
-			_position = target.Position;
-		}
+        public Viewport Viewport { get; set; }
+        public Rectangle WorldBounds { get; set; }
 
-		public void Draw(GameTime gameTime, SpriteBatch spriteBatch)
-		{
-			//Magik!
-		}
+        /// <summary>
+        /// The world-space position of the top-left corner of the view.
+        /// </summary>
+        public Vector2 Position
+        {
+            get => _position;
+            set
+            {
+                _position = value;
+                ClampPosition();
+            }
+        }
 
-		public void Update(GameTime gameTime)
-		{
-			//Interpolate camera's position to target position
-		}
-	}
+        /// <summary>
+        /// The world-space point the camera centers on while following.
+        /// </summary>
+        public Vector2 Target { get; set; }
 
-	/// <summary>
-	/// Contract for an objects that can be positioned on a scene
-	/// </summary>
-	interface IPositionable
-	{
-		Vector2 Position { get; set;}
-	}
+        public float FollowSpeed
+        {
+            get => _followSpeed;
+            set => _followSpeed = value;
+        }
 
-	/// <summary>
-	/// Wrapper for the targetable object
-	/// </summary>
-	class Target
-	{
-		public IPositionable Position { get; set; }
-	}
+        /// <summary>
+        /// The transformation matrix to pass to SpriteBatch.Begin.
+        /// </summary>
+        public Matrix Transform { get; private set; } = Matrix.Identity;
+
+        /// <summary>
+        /// Constructs a camera object with specified player-target
+        /// </summary>
+        public Camera2D(Viewport viewport, Rectangle worldBounds)
+        {
+            Viewport = viewport;
+            WorldBounds = worldBounds;
+        }
+
+        /// <summary>
+        /// Adds a shake impulse to the camera, decaying over time.
+        /// </summary>
+        public void Shake(float intensity)
+        {
+            _shake = Math.Max(_shake, intensity);
+        }
+
+        public void Update(GameTime gameTime)
+        {
+            float deltaTime = (float)gameTime.ElapsedGameTime.TotalSeconds;
+
+            Vector2 desired = Target - new Vector2(Viewport.Width, Viewport.Height) / 2f;
+            float t = MathHelper.Clamp(_followSpeed * deltaTime, 0f, 1f);
+            _position = Vector2.Lerp(_position, desired, t);
+            ClampPosition();
+
+            Vector2 shakeOffset = Vector2.Zero;
+            if (_shake > 0f)
+            {
+                shakeOffset = new Vector2(
+                    (float)random.NextDouble() * 2f - 1f,
+                    (float)random.NextDouble() * 2f - 1f) * _shake;
+                _shake = Math.Max(0f, _shake - ShakeDecay * deltaTime);
+            }
+
+            Vector2 offset = _position + shakeOffset;
+            Transform = Matrix.CreateTranslation(-offset.X, -offset.Y, 0f);
+        }
+
+        private void ClampPosition()
+        {
+            float maxX = Math.Max(WorldBounds.Left, WorldBounds.Right - Viewport.Width);
+            float maxY = Math.Max(WorldBounds.Top, WorldBounds.Bottom - Viewport.Height);
+
+            _position.X = MathHelper.Clamp(_position.X, WorldBounds.Left, maxX);
+            _position.Y = MathHelper.Clamp(_position.Y, WorldBounds.Top, maxY);
+        }
+    }
 }

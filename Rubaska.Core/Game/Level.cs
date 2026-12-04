@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using Rubaska.Core.Effects;
@@ -162,7 +162,7 @@ namespace Rubaska.Core
         /// </summary>
         public Vector2 BackpackPosition => backpackPosition;
 
-        private float cameraPosition;
+        private Camera2D camera;
         private Vector2 collectionPoint = new Vector2();
 
         /// <summary>
@@ -223,6 +223,12 @@ namespace Rubaska.Core
             {
                 LoadTiles(fileStream);
             }
+
+            camera = new Camera2D(
+                new Viewport(0, 0, (int)screenManager.BaseScreenSize.X, (int)screenManager.BaseScreenSize.Y),
+                new Rectangle(0, 0, Width * Tile.Width, Height * Tile.Height));
+            camera.Target = player.Position;
+            camera.Position = player.Position - screenManager.BaseScreenSize / 2f;
 
             // Load background layer textures.
             layers = new Layer[3];
@@ -590,8 +596,11 @@ namespace Rubaska.Core
 
                     Player.Update(gameTime, inputState);
 
-                    // Parallax Scroll if necessary
-                    UpdateCamera(screenManager.BaseScreenSize);
+                    if (Player != null)
+                    {
+                        camera.Target = Player.Position;
+                        camera.Update(gameTime);
+                    }
 
                     UpdateEnemies(gameTime);
 
@@ -621,7 +630,7 @@ namespace Rubaska.Core
             // Calculate the collectionPoint relative to the current camera view
             // This will help the gems track the backpack, as the camera moves.
             // Like a homing missile :)
-            collectionPoint.X = cameraPosition + backpackPosition.X + (backpack.Width / 2);
+            collectionPoint.X = camera.Position.X + backpackPosition.X + (backpack.Width / 2);
             collectionPoint.Y = backpackPosition.Y + (backpack.Height / 2);
 
             for (int i = 0; i < gems.Count; ++i)
@@ -744,7 +753,7 @@ namespace Rubaska.Core
         public void Draw(GameTime gameTime, SpriteBatch spriteBatch)
         {
             // Create a camera transformation matrix to simulate parallax scrolling.
-            Matrix cameraTransform = Matrix.CreateTranslation(-cameraPosition, 0.0f, 0.0f);
+            Matrix cameraTransform = camera.Transform;
 
             // Get the global transformation scale for consistent rendering across resolutions.
             float transformScale = screenManager.GlobalTransformation.M11;
@@ -753,7 +762,7 @@ namespace Rubaska.Core
             for (int i = 0; i <= EntityLayer; ++i)
             {
                 spriteBatch.Begin(SpriteSortMode.Deferred, null, null, null, null, null, screenManager.GlobalTransformation);
-                layers[i].Draw(gameTime, spriteBatch, cameraPosition / transformScale);
+                layers[i].Draw(gameTime, spriteBatch, camera.Position.X / transformScale);
                 spriteBatch.End();
             }
 
@@ -762,12 +771,12 @@ namespace Rubaska.Core
 
             DrawTiles(spriteBatch);
 
-            float cameraRight = cameraPosition + screenManager.BaseScreenSize.X;
+            float cameraRight = camera.Position.X + screenManager.BaseScreenSize.X;
 
             // Draw visible gems.
             foreach (Gem gem in gems)
             {
-                if (IsInView(gem.Position.X, cameraPosition, cameraRight))
+                if (IsInView(gem.Position.X, camera.Position.X, cameraRight))
                 {
                     gem.Draw(gameTime, spriteBatch);
                 }
@@ -785,7 +794,7 @@ namespace Rubaska.Core
             // Draw visible enemies.
             foreach (Enemy enemy in enemies)
             {
-                if (IsInView(enemy.Position.X, cameraPosition, cameraRight))
+                if (IsInView(enemy.Position.X, camera.Position.X, cameraRight))
                 {
                     enemy.Draw(gameTime, spriteBatch);
                 }
@@ -797,7 +806,7 @@ namespace Rubaska.Core
             for (int i = EntityLayer + 1; i < layers.Length; ++i)
             {
                 spriteBatch.Begin(SpriteSortMode.Deferred, null, null, null, null, null, screenManager.GlobalTransformation);
-                layers[i].Draw(gameTime, spriteBatch, cameraPosition / transformScale);
+                layers[i].Draw(gameTime, spriteBatch, camera.Position.X / transformScale);
                 spriteBatch.End();
             }
 
@@ -831,7 +840,7 @@ namespace Rubaska.Core
         private void DrawTiles(SpriteBatch spriteBatch)
         {
             // Calculate the visible range of tiles based on the camera's position.
-            int left = (int)Math.Floor(cameraPosition / Tile.Width);
+            int left = (int)Math.Floor(camera.Position.X / Tile.Width);
             int right = (int)(left + screenManager.BaseScreenSize.X / Tile.Width);
             right = Math.Min(right, Width - 1);
 
@@ -940,34 +949,6 @@ namespace Rubaska.Core
             spriteBatch.DrawString(font, value, position + new Vector2(1.0f, 1.0f), Color.Black);
             // Draw the main text.
             spriteBatch.DrawString(font, value, position, color);
-        }
-
-        const float ViewMargin = 0.35f;
-        /// <summary>
-        /// Updates the camera's position based on the player's movement, ensuring the camera
-        /// stays centered on the player while preventing it from scrolling outside the level bounds.
-        /// </summary>
-        /// <param name="screenSize">The dimensions of the BaseScreenSize.</param>
-        private void UpdateCamera(Vector2 screenSize)
-        {
-            if (!readyToPlay || Player == null)
-                return;
-
-            // Calculate the edges of the screen based on the view margin.
-            float marginWidth = screenSize.X * ViewMargin;
-            float marginLeft = cameraPosition + marginWidth;
-            float marginRight = cameraPosition + screenSize.X - marginWidth;
-
-            // Calculate how far to scroll the camera when the player approaches the screen edges.
-            float cameraMovement = 0.0f;
-            if (Player.Position.X < marginLeft)
-                cameraMovement = Player.Position.X - marginLeft;
-            else if (Player.Position.X > marginRight)
-                cameraMovement = Player.Position.X - marginRight;
-
-            // Update the camera position, ensuring it stays within the level bounds.
-            float maxCameraPosition = Tile.Width * Width - screenSize.X;
-            cameraPosition = MathHelper.Clamp(cameraPosition + cameraMovement, 0.0f, maxCameraPosition);
         }
     }
 }

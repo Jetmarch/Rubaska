@@ -11,7 +11,7 @@ namespace Rubaska.Core
     /// Our fearless adventurer!
     /// Handles movement, physics, collisions, animations, and player states.
     /// </summary>
-    class Player : IPositionable
+    class Player
     {
         // ==================== Animation Properties ====================
         private Animation idleAnimation;
