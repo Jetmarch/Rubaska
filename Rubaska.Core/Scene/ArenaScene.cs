@@ -15,31 +15,39 @@ class ArenaScene
 
     private Player _player;
 
-    public void LoadContent(ContentManager content, Viewport viewport)
+    public void LoadContent(ContentManager content, Vector2 viewSize)
     {
         _content = content;
         _blankTexture = content.Load<Texture2D>("Sprites/blank");
 
+        var viewport = new Viewport(0, 0, (int)viewSize.X, (int)viewSize.Y);
+
         _camera = new Camera2D(viewport, new Rectangle(0, 0, ArenaConstants.WorldWidth, ArenaConstants.WorldHeight));
+        _camera.LookaheadTime = CameraConstants.LookaheadTime;
 
         _player = new Player(content, new Vector2(ArenaConstants.WorldWidth / 2f, ArenaConstants.WorldHeight / 2f));
 
         _camera.Target = _player.Position;
-        _camera.Position = _player.Position - new Vector2(viewport.Width, viewport.Height) / 2f;
+        _camera.Position = _player.Position - viewSize / 2f;
     }
 
     public void Update(GameTime gameTime, InputState inputState)
     {
         _player.Update(gameTime, inputState);
 
-	//TODO: Move to method ClampPlayerPosition
+        ClampPlayerPosition();
+
+        _camera.Target = _player.Position;
+        _camera.TargetVelocity = _player.Velocity;
+        _camera.Update(gameTime);
+    }
+
+    private void ClampPlayerPosition()
+    {
         Vector2 playerPosition = _player.Position;
         playerPosition.X = MathHelper.Clamp(playerPosition.X, 0f, ArenaConstants.WorldWidth);
         playerPosition.Y = MathHelper.Clamp(playerPosition.Y, 0f, ArenaConstants.WorldHeight);
         _player.Position = playerPosition;
-
-        _camera.Target = _player.Position;
-        _camera.Update(gameTime);
     }
 
     public void Draw(GameTime gameTime, SpriteBatch spriteBatch, Matrix globalTransform)

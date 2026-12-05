@@ -41,7 +41,7 @@ partial class GameplayScreen : GameScreen
         MediaPlayer.Play(content.Load<Song>("Sounds/Music"));
 
         scene = new ArenaScene();
-        scene.LoadContent(content, ScreenManager.GraphicsDevice.Viewport);
+        scene.LoadContent(content, ScreenManager.BaseScreenSize);
 
         ScreenManager.Game.ResetElapsedTime();
     }

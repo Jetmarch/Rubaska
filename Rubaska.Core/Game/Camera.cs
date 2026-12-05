@@ -39,6 +39,16 @@ namespace Rubaska.Core
         /// </summary>
         public Vector2 Target { get; set; }
 
+        /// <summary>
+        /// The world-space velocity of the target, used to shift the view ahead of movement.
+        /// </summary>
+        public Vector2 TargetVelocity { get; set; }
+
+        /// <summary>
+        /// How many seconds of target velocity are projected ahead of the target. 0 disables lookahead.
+        /// </summary>
+        public float LookaheadTime { get; set; }
+
         public float FollowSpeed
         {
             get => _followSpeed;
@@ -71,7 +81,7 @@ namespace Rubaska.Core
         {
             float deltaTime = (float)gameTime.ElapsedGameTime.TotalSeconds;
 
-            Vector2 desired = Target - new Vector2(Viewport.Width, Viewport.Height) / 2f;
+            Vector2 desired = Target + TargetVelocity * LookaheadTime - new Vector2(Viewport.Width, Viewport.Height) / 2f;
             float t = MathHelper.Clamp(_followSpeed * deltaTime, 0f, 1f);
             _position = Vector2.Lerp(_position, desired, t);
             ClampPosition();
