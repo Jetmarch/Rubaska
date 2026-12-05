@@ -6,23 +6,25 @@ namespace Rubaska.Core.Weapons;
 
 /// <summary>
 /// A flying projectile. Moves straight, damages each enemy it touches once,
-/// disappears on hit unless it still has pierce left.
+/// disappears on hit unless it still has pierce left. Pooled: instances are
+/// reused via <see cref="Reset"/> instead of being recreated.
 /// </summary>
 class Projectile
 {
-    private readonly float damage;
     private readonly HashSet<Enemy> hitEnemies = new HashSet<Enemy>();
+
+    private float damage;
     private int pierceRemaining;
+    private float lifetimeRemaining;
 
     public Vector2 Position { get; private set; }
-    public Vector2 Velocity { get; }
-    public float Radius { get; }
-    public Color Color { get; }
+    public Vector2 Velocity { get; private set; }
+    public float Radius { get; private set; }
+    public Color Color { get; private set; }
 
-    private float lifetimeRemaining;
     public bool IsActive => lifetimeRemaining > 0f;
 
-    public Projectile(Vector2 position, Vector2 direction, float speed, float damage,
+    public void Reset(Vector2 position, Vector2 direction, float speed, float damage,
         float radius, float lifetime, int pierce, Color color)
     {
         Position = position;
@@ -32,6 +34,7 @@ class Projectile
         lifetimeRemaining = lifetime;
         pierceRemaining = pierce;
         Color = color;
+        hitEnemies.Clear();
     }
 
     public void Update(GameTime gameTime)

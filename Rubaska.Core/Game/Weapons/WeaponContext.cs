@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
+using Microsoft.Xna.Framework;
 
 namespace Rubaska.Core.Weapons;
 
 /// <summary>
 /// Everything a weapon needs each frame: the player, the enemy list,
-/// the spatial grid for broad-phase queries, and the shared collections
-/// that fired projectiles and zones are added to.
+/// the spatial grid for broad-phase queries, and the pools + collections
+/// that fired projectiles and zones come from.
 /// </summary>
 class WeaponContext
 {
@@ -17,4 +18,26 @@ class WeaponContext
     public List<Projectile> Projectiles { get; set; }
     public List<DamageZone> Zones { get; set; }
     public List<Enemy> QueryBuffer { get; set; }
+    public ObjectPool<Projectile> ProjectilePool { get; set; }
+    public ObjectPool<DamageZone> ZonePool { get; set; }
+
+    public Projectile SpawnProjectile(Vector2 position, Vector2 direction, float speed,
+        float damage, float radius, float lifetime, int pierce, Color color)
+    {
+        Projectile projectile = ProjectilePool.Get();
+        projectile.Reset(position, direction, speed, damage, radius, lifetime, pierce, color);
+        Projectiles.Add(projectile);
+
+        return projectile;
+    }
+
+    public DamageZone SpawnZone(Vector2 position, float radius, float damage,
+        float tickInterval, float duration, Color color)
+    {
+        DamageZone zone = ZonePool.Get();
+        zone.Reset(position, radius, damage, tickInterval, duration, color);
+        Zones.Add(zone);
+
+        return zone;
+    }
 }

@@ -19,6 +19,8 @@ class WeaponSystem
     private readonly List<Weapon> weapons = new List<Weapon>();
     private readonly List<Projectile> projectiles = new List<Projectile>();
     private readonly List<DamageZone> zones = new List<DamageZone>();
+    private readonly ObjectPool<Projectile> projectilePool;
+    private readonly ObjectPool<DamageZone> zonePool;
 
     private Texture2D circleTexture;
     private Texture2D ringTexture;
@@ -27,6 +29,9 @@ class WeaponSystem
     {
         this.player = player;
 
+        projectilePool = new ObjectPool<Projectile>(() => new Projectile(), prewarmCount: 32);
+        zonePool = new ObjectPool<DamageZone>(() => new DamageZone(), prewarmCount: 8);
+
         context = new WeaponContext
         {
             Player = player,
@@ -34,6 +39,8 @@ class WeaponSystem
             Projectiles = projectiles,
             Zones = zones,
             QueryBuffer = new List<Enemy>(),
+            ProjectilePool = projectilePool,
+            ZonePool = zonePool,
         };
     }
 
@@ -94,7 +101,14 @@ class WeaponSystem
             }
         }
 
-        projectiles.RemoveAll(projectile => !projectile.IsActive);
+        for (int i = projectiles.Count - 1; i >= 0; i--)
+        {
+            if (projectiles[i].IsActive)
+                continue;
+
+            projectilePool.Return(projectiles[i]);
+            projectiles.RemoveAt(i);
+        }
     }
 
     private void UpdateZones(GameTime gameTime)
@@ -102,7 +116,14 @@ class WeaponSystem
         foreach (DamageZone zone in zones)
             zone.Update(gameTime, context.Grid, context.QueryBuffer);
 
-        zones.RemoveAll(zone => zone.IsExpired);
+        for (int i = zones.Count - 1; i >= 0; i--)
+        {
+            if (!zones[i].IsExpired)
+                continue;
+
+            zonePool.Return(zones[i]);
+            zones.RemoveAt(i);
+        }
     }
 
     /// <summary>Zones and auras, drawn below enemies.</summary>

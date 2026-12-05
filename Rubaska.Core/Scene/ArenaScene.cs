@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
@@ -24,6 +25,10 @@ class ArenaScene
     private ArenaDebugOverlay _debugOverlay;
     private WeaponSystem _weaponSystem;
 
+    private ObjectPool<Enemy> _enemyPool;
+    private readonly Random _random = new Random();
+    private float _spawnTimer;
+
     public CameraShakeOnPlayerDamageController camShakeOnPlayerDamaged { get; private set; }
 
     public Player Player => _player;
@@ -44,14 +49,14 @@ class ArenaScene
 
         EnemyConfig defaultEnemy = GameConfig.GetEnemy(GameConfig.DefaultEnemyType);
 
-        _enemies = new List<Enemy>
-        {
-            new Enemy(content, center + new Vector2(500f, 0f), defaultEnemy),
-            new Enemy(content, center + new Vector2(-500f, 0f), defaultEnemy),
-            new Enemy(content, center + new Vector2(0f, 500f), defaultEnemy),
-            new Enemy(content, center + new Vector2(0f, -500f), defaultEnemy),
-            new Enemy(content, center + new Vector2(350f, 350f), defaultEnemy),
-        };
+        _enemyPool = new ObjectPool<Enemy>(() => new Enemy(content, Vector2.Zero, defaultEnemy), prewarmCount: 8);
+
+        _enemies = new List<Enemy>();
+        SpawnEnemy(center + new Vector2(500f, 0f));
+        SpawnEnemy(center + new Vector2(-500f, 0f));
+        SpawnEnemy(center + new Vector2(0f, 500f));
+        SpawnEnemy(center + new Vector2(0f, -500f));
+        SpawnEnemy(center + new Vector2(350f, 350f));
 
         _camera.Target = _player.Position;
         _camera.Position = _player.Position - viewSize / 2f;
@@ -79,6 +84,8 @@ class ArenaScene
 
         _player.Update(gameTime, inputState);
 
+        UpdateSpawner(gameTime);
+
 	// TODO: Decrease update frequency
         _grid.Rebuild(_enemies);
         _flowField.Update(_player.Position);
@@ -89,7 +96,14 @@ class ArenaScene
             enemy.Update(gameTime, _player, _flowField.GetDirection(enemy.Position), _neighborBuffer);
         }
 
-        _enemies.RemoveAll(enemy => enemy.IsRemovable);
+        for (int i = _enemies.Count - 1; i >= 0; i--)
+        {
+            if (!_enemies[i].IsRemovable)
+                continue;
+
+            _enemyPool.Return(_enemies[i]);
+            _enemies.RemoveAt(i);
+        }
 
         _weaponSystem.Update(gameTime, _enemies, _grid);
 
@@ -101,6 +115,37 @@ class ArenaScene
         _camera.Update(gameTime);
 
         _debugOverlay.Update(inputState);
+    }
+
+    private void UpdateSpawner(GameTime gameTime)
+    {
+        _spawnTimer -= (float)gameTime.ElapsedGameTime.TotalSeconds;
+        if (_spawnTimer > 0f)
+            return;
+
+        _spawnTimer = ArenaConstants.EnemySpawnInterval;
+
+        for (int i = 0; i < ArenaConstants.EnemySpawnBatchSize && _enemies.Count < ArenaConstants.MaxEnemies; i++)
+            SpawnEnemy(GetSpawnPosition());
+    }
+
+    private void SpawnEnemy(Vector2 position)
+    {
+        Enemy enemy = _enemyPool.Get();
+        enemy.Reset(position);
+        _enemies.Add(enemy);
+    }
+
+    private Vector2 GetSpawnPosition()
+    {
+        float angle = (float)(_random.NextDouble() * MathHelper.TwoPi);
+        Vector2 offset = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * ArenaConstants.EnemySpawnRingRadius;
+        Vector2 position = _player.Position + offset;
+
+        position.X = MathHelper.Clamp(position.X, 0f, ArenaConstants.WorldWidth);
+        position.Y = MathHelper.Clamp(position.Y, 0f, ArenaConstants.WorldHeight);
+
+        return position;
     }
 
     private void ClampPlayerPosition()

@@ -32,7 +32,7 @@ class ProjectileWeapon : Weapon
                 shotDirection = Rotate(direction, spreadOffset);
             }
 
-            context.Projectiles.Add(new Projectile(
+            context.SpawnProjectile(
                 context.Player.Position,
                 shotDirection,
                 config.ProjectileSpeed,
@@ -40,7 +40,7 @@ class ProjectileWeapon : Weapon
                 config.ProjectileRadius,
                 config.ProjectileLifetime,
                 config.Pierce,
-                config.TintColor));
+                config.TintColor);
         }
     }
 

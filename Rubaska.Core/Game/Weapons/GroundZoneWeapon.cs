@@ -17,13 +17,13 @@ class GroundZoneWeapon : Weapon
     {
         PlayerStats stats = context.Player.Stats;
 
-        context.Zones.Add(new DamageZone(
+        context.SpawnZone(
             PickPosition(context),
             config.Radius * stats.AreaMultiplier,
             config.Damage * stats.DamageMultiplier,
             config.TickInterval,
             config.Duration,
-            config.TintColor));
+            config.TintColor);
     }
 
     private Vector2 PickPosition(WeaponContext context)

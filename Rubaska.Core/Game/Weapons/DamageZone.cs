@@ -6,25 +6,26 @@ namespace Rubaska.Core.Weapons;
 
 /// <summary>
 /// A stationary damage zone on the ground. Deals damage to every enemy inside
-/// on a fixed tick interval until its duration runs out.
+/// on a fixed tick interval until its duration runs out. Pooled: instances are
+/// reused via <see cref="Reset"/> instead of being recreated.
 /// </summary>
 class DamageZone
 {
     private const float FadeOutTime = 0.4f;
 
-    private readonly Vector2 position;
-    private readonly float radius;
-    private readonly float damage;
-    private readonly float tickInterval;
-    private readonly float duration;
-    private readonly Color color;
+    private Vector2 position;
+    private float radius;
+    private float damage;
+    private float tickInterval;
+    private float duration;
+    private Color color;
 
     private float tickRemaining;
     private float age;
 
     public bool IsExpired => age >= duration;
 
-    public DamageZone(Vector2 position, float radius, float damage,
+    public void Reset(Vector2 position, float radius, float damage,
         float tickInterval, float duration, Color color)
     {
         this.position = position;
@@ -33,6 +34,8 @@ class DamageZone
         this.tickInterval = tickInterval;
         this.duration = duration;
         this.color = color;
+        tickRemaining = 0f;
+        age = 0f;
     }
 
     public void Update(GameTime gameTime, WorldGrid grid, List<Enemy> queryBuffer)
