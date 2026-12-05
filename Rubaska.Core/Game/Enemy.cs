@@ -11,6 +11,7 @@ namespace Rubaska.Core;
 class Enemy
 {
     private readonly ContentManager content;
+    private readonly EnemyConfig config;
 
     private Animation runAnimation;
     private Animation dieAnimation;
@@ -33,7 +34,9 @@ class Enemy
     public Vector2 Heading => heading;
 
     public float Health { get; private set; }
-    public float XpReward => EnemyConstants.XpReward;
+    public float XpReward => config.XpReward;
+    public float SeparationRadius => config.SeparationRadius;
+    public float AttackConeHalfAngle => config.AttackConeHalfAngle;
 
     private float damageCooldown;
     private float hitFlashTime;
@@ -53,9 +56,10 @@ class Enemy
     // TODO: Add direction and rotation speed
     // By default enemy tries to rotate to the player
 
-    public Enemy(ContentManager content, Vector2 position)
+    public Enemy(ContentManager content, Vector2 position, EnemyConfig config)
     {
         this.content = content;
+        this.config = config;
 
         LoadContent();
 
@@ -64,8 +68,8 @@ class Enemy
 
     private void LoadContent()
     {
-        runAnimation = new Animation(content.Load<Texture2D>("Sprites/MonsterA/Run"), 0.1f, true);
-        dieAnimation = new Animation(content.Load<Texture2D>("Sprites/MonsterA/Die"), 0.08f, false);
+        runAnimation = new Animation(content.Load<Texture2D>(config.SpriteFolder + "/Run"), 0.1f, true);
+        dieAnimation = new Animation(content.Load<Texture2D>(config.SpriteFolder + "/Die"), 0.08f, false);
 
         int width = (int)(runAnimation.FrameWidth * 0.4);
         int left = (runAnimation.FrameWidth - width) / 2;
@@ -81,7 +85,7 @@ class Enemy
         Position = position;
         Velocity = Vector2.Zero;
         heading = Vector2.Zero;
-        Health = EnemyConstants.MaxHealth;
+        Health = config.MaxHealth;
         isAlive = true;
         damageCooldown = 0f;
         hitFlashTime = 0f;
@@ -118,9 +122,9 @@ class Enemy
             heading = desiredDirection != Vector2.Zero ? desiredDirection : Vector2.UnitX;
 
         if (desiredDirection != Vector2.Zero)
-            heading = RotateToward(heading, desiredDirection, EnemyConstants.TurnSpeed * elapsed);
+            heading = RotateToward(heading, desiredDirection, config.TurnSpeed * elapsed);
 
-        Velocity = heading * EnemyConstants.Speed + ComputeSeparation(neighbors) * EnemyConstants.SeparationSpeed;
+        Velocity = heading * config.Speed + ComputeSeparation(neighbors) * config.SeparationSpeed;
         Position += Velocity * elapsed;
 
         sprite.PlayAnimation(runAnimation);
@@ -151,8 +155,8 @@ class Enemy
             Vector2 offset = Position - other.Position;
             float distance = offset.Length();
 
-            if (distance > 0.001f && distance < EnemyConstants.SeparationRadius)
-                separation += Vector2.Normalize(offset) * (1f - distance / EnemyConstants.SeparationRadius);
+            if (distance > 0.001f && distance < config.SeparationRadius)
+                separation += Vector2.Normalize(offset) * (1f - distance / config.SeparationRadius);
         }
 
         return separation;
@@ -169,8 +173,8 @@ class Enemy
         if (!IsInAttackCone(player.Position))
             return;
 
-        player.TakeDamage(EnemyConstants.ContactDamage);
-        damageCooldown = EnemyConstants.DamageInterval;
+        player.TakeDamage(config.ContactDamage);
+        damageCooldown = config.DamageInterval;
     }
 
     private bool IsInAttackCone(Vector2 targetPosition)
@@ -183,7 +187,7 @@ class Enemy
         float angleToTarget = MathF.Atan2(toTarget.Y, toTarget.X);
         float headingAngle = MathF.Atan2(heading.Y, heading.X);
 
-        return MathF.Abs(MathHelper.WrapAngle(angleToTarget - headingAngle)) <= EnemyConstants.AttackConeHalfAngle;
+        return MathF.Abs(MathHelper.WrapAngle(angleToTarget - headingAngle)) <= config.AttackConeHalfAngle;
     }
 
     public void TakeDamage(float damage)
@@ -199,7 +203,7 @@ class Enemy
         }
         else
         {
-            hitFlashTime = EnemyConstants.HitFlashTime;
+            hitFlashTime = config.HitFlashTime;
         }
     }
 

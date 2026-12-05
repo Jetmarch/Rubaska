@@ -11,7 +11,6 @@ namespace Rubaska.Core;
 
 class Player
 {
-    private const float MaxPowerUpTime = 6.0f;
     private const float GamePadDeadZoneSquared = 0.25f;
 
     private readonly ContentManager content;
@@ -91,7 +90,7 @@ class Player
     {
         Position = position;
         Velocity = Vector2.Zero;
-        Health = PlayerConstants.MaxHealth;
+        Health = GameConfig.Player.MaxHealth;
         isAlive = true;
         sprite.PlayAnimation(idleAnimation);
     }
@@ -138,7 +137,7 @@ class Player
         if (direction.LengthSquared() > 1.0f)
             direction.Normalize();
 
-        Velocity = direction * PlayerConstants.Speed;
+        Velocity = direction * GameConfig.Player.Speed;
         Position += Velocity * elapsed;
 
         if (IsPoweredUp)
@@ -174,7 +173,7 @@ class Player
 
     internal void PowerUp()
     {
-        powerUpTime = MaxPowerUpTime;
+        powerUpTime = GameConfig.Player.MaxPowerUpTime;
         powerUpSound.Play();
     }
 
@@ -188,7 +187,7 @@ class Player
         Color color;
         if (IsPoweredUp)
         {
-            float t = ((float)gameTime.TotalGameTime.TotalSeconds + powerUpTime / MaxPowerUpTime) * 20.0f;
+            float t = ((float)gameTime.TotalGameTime.TotalSeconds + powerUpTime / GameConfig.Player.MaxPowerUpTime) * 20.0f;
             int colorIndex = (int)t % poweredUpColors.Length;
             color = poweredUpColors[colorIndex];
         }

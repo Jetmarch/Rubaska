@@ -1,0 +1,14 @@
+{
+  // Enemy type settings. Angles are in degrees, times in seconds, distances in pixels.
+  "spriteFolder": "Sprites/MonsterB",
+  "maxHealth": 3,
+  "speed": 180,
+  "turnSpeedDegrees": 180,
+  "attackConeHalfAngleDegrees": 45,
+  "contactDamage": 1,
+  "damageInterval": 1,
+  "separationRadius": 48,
+  "separationSpeed": 120,
+  "hitFlashTime": 0.15,
+  "xpReward": 1
+}

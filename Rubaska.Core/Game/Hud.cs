@@ -32,7 +32,7 @@ class Hud
 
     private void DrawHealthBar(SpriteBatch spriteBatch)
     {
-        float ratio = MathHelper.Clamp(player.Health / PlayerConstants.MaxHealth, 0f, 1f);
+        float ratio = MathHelper.Clamp(player.Health / GameConfig.Player.MaxHealth, 0f, 1f);
 
         Rectangle frame = new Rectangle(HudConstants.Margin, HudConstants.Margin,
             HudConstants.HealthBarWidth, HudConstants.HealthBarHeight);
@@ -50,7 +50,7 @@ class Hud
             spriteBatch.Draw(blankTexture, new Rectangle(background.X, background.Y, fillWidth, background.Height), fillColor);
         }
 
-        string healthText = $"{(int)MathF.Ceiling(player.Health)}/{(int)PlayerConstants.MaxHealth}";
+        string healthText = $"{(int)MathF.Ceiling(player.Health)}/{(int)GameConfig.Player.MaxHealth}";
         Vector2 textSize = font.MeasureString(healthText);
         Vector2 textPosition = new Vector2(frame.Right + HudConstants.HealthTextOffset, frame.Center.Y - textSize.Y / 2f);
         spriteBatch.DrawString(font, healthText, textPosition, Color.White);

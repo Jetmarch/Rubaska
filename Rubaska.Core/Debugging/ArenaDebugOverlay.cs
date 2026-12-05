@@ -4,7 +4,6 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
-using Rubaska.Core.Config;
 using Rubaska.Core.Inputs;
 
 namespace Rubaska.Core.Debugging;
@@ -118,7 +117,7 @@ class ArenaDebugOverlay
 
             float headingAngle = MathF.Atan2(enemy.Heading.Y, enemy.Heading.X);
             float length = enemy.BoundingRectangle.Height;
-            float halfAngle = EnemyConstants.AttackConeHalfAngle;
+            float halfAngle = enemy.AttackConeHalfAngle;
 
             DrawLine(spriteBatch, enemy.Position, enemy.Position + enemy.Heading * length, HeadingColor);
             DrawLine(spriteBatch, enemy.Position, enemy.Position + AngleToVector(headingAngle - halfAngle) * length, ConeColor);

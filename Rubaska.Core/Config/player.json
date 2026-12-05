@@ -1,0 +1,6 @@
+{
+  // Player balance settings. Angles are in degrees, times in seconds, distances in pixels.
+  "speed": 320,
+  "maxHealth": 5,
+  "maxPowerUpTime": 6
+}

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
 using Rubaska.Core.Config;
 using Rubaska.Core.Debugging;
 using Rubaska.Core.Inputs;
@@ -39,13 +40,15 @@ class ArenaScene
 
         _player = new Player(content, center);
 
+        EnemyConfig defaultEnemy = GameConfig.GetEnemy(GameConfig.DefaultEnemyType);
+
         _enemies = new List<Enemy>
         {
-            new Enemy(content, center + new Vector2(500f, 0f)),
-            new Enemy(content, center + new Vector2(-500f, 0f)),
-            new Enemy(content, center + new Vector2(0f, 500f)),
-            new Enemy(content, center + new Vector2(0f, -500f)),
-            new Enemy(content, center + new Vector2(350f, 350f)),
+            new Enemy(content, center + new Vector2(500f, 0f), defaultEnemy),
+            new Enemy(content, center + new Vector2(-500f, 0f), defaultEnemy),
+            new Enemy(content, center + new Vector2(0f, 500f), defaultEnemy),
+            new Enemy(content, center + new Vector2(0f, -500f), defaultEnemy),
+            new Enemy(content, center + new Vector2(350f, 350f), defaultEnemy),
         };
 
         _camera.Target = _player.Position;
@@ -62,6 +65,9 @@ class ArenaScene
 
     public void Update(GameTime gameTime, InputState inputState)
     {
+        if (inputState.IsNewKeyPress(Keys.R, null, out _))
+            GameConfig.Load();
+
         _player.Update(gameTime, inputState);
 
 	// TODO: Decrease update frequency
@@ -70,7 +76,7 @@ class ArenaScene
 
         foreach (Enemy enemy in _enemies)
         {
-            _grid.GetEnemiesNear(enemy.Position, EnemyConstants.SeparationRadius, _neighborBuffer);
+            _grid.GetEnemiesNear(enemy.Position, enemy.SeparationRadius, _neighborBuffer);
             enemy.Update(gameTime, _player, _flowField.GetDirection(enemy.Position), _neighborBuffer);
         }
 

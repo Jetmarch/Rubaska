@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Rubaska.Core.Config;
 using Rubaska.Core.Effects;
 using Rubaska.Core.Localization;
 using Rubaska.Core.Settings;
@@ -57,6 +58,9 @@ namespace Rubaska.Core
         public RubaskaGame()
         {
             graphicsDeviceManager = new GraphicsDeviceManager(this);
+
+            // Load gameplay balance settings (player and enemy parameters) from JSON configs.
+            GameConfig.Load();
 
             // Share GraphicsDeviceManager as a service.
             Services.AddService(typeof(GraphicsDeviceManager), graphicsDeviceManager);
