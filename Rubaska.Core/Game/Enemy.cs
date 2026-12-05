@@ -16,6 +16,7 @@ class Enemy
     private Animation dieAnimation;
 
     private SpriteEffects flip = SpriteEffects.None;
+    private Vector2 heading;
     private AnimationPlayer sprite;
 
     private SoundEffect killedSound;
@@ -47,6 +48,9 @@ class Enemy
         }
     }
 
+    // TODO: Add direction and rotation speed
+    // By default enemy tries to rotate to the player
+
     public Enemy(ContentManager content, Vector2 position)
     {
         this.content = content;
@@ -74,6 +78,7 @@ class Enemy
     {
         Position = position;
         Velocity = Vector2.Zero;
+        heading = Vector2.Zero;
         Health = EnemyConstants.MaxHealth;
         isAlive = true;
         damageCooldown = 0f;
@@ -81,14 +86,14 @@ class Enemy
         sprite.PlayAnimation(runAnimation);
     }
 
-    public void Update(GameTime gameTime, Player player, IReadOnlyList<Enemy> enemies)
+    public void Update(GameTime gameTime, Player player, Vector2 pathDirection, IReadOnlyList<Enemy> neighbors)
     {
         if (!IsAlive)
             return;
 
         float elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
 
-        Move(player, enemies, elapsed);
+        Move(player, pathDirection, neighbors, elapsed);
         UpdateContactDamage(player);
 
         if (damageCooldown > 0f)
@@ -97,22 +102,46 @@ class Enemy
             hitFlashTime -= elapsed;
     }
 
-    private void Move(Player player, IReadOnlyList<Enemy> enemies, float elapsed)
+    private void Move(Player player, Vector2 pathDirection, IReadOnlyList<Enemy> neighbors, float elapsed)
     {
-        Vector2 toPlayer = player.Position - Position;
-        Vector2 direction = toPlayer.LengthSquared() > 0.0001f ? Vector2.Normalize(toPlayer) : Vector2.Zero;
+        Vector2 desiredDirection = pathDirection;
 
-        Velocity = direction * EnemyConstants.Speed + ComputeSeparation(enemies) * EnemyConstants.SeparationSpeed;
+        if (desiredDirection == Vector2.Zero)
+        {
+            Vector2 toPlayer = player.Position - Position;
+            desiredDirection = toPlayer.LengthSquared() > 0.0001f ? Vector2.Normalize(toPlayer) : Vector2.Zero;
+        }
+
+        if (heading == Vector2.Zero)
+            heading = desiredDirection != Vector2.Zero ? desiredDirection : Vector2.UnitX;
+
+        if (desiredDirection != Vector2.Zero)
+            heading = RotateToward(heading, desiredDirection, EnemyConstants.TurnSpeed * elapsed);
+
+        Velocity = heading * EnemyConstants.Speed + ComputeSeparation(neighbors) * EnemyConstants.SeparationSpeed;
         Position += Velocity * elapsed;
 
         sprite.PlayAnimation(runAnimation);
     }
 
-    private Vector2 ComputeSeparation(IReadOnlyList<Enemy> enemies)
+    private static Vector2 RotateToward(Vector2 current, Vector2 target, float maxRadians)
+    {
+        float currentAngle = MathF.Atan2(current.Y, current.X);
+        float targetAngle = MathF.Atan2(target.Y, target.X);
+        float difference = MathHelper.WrapAngle(targetAngle - currentAngle);
+
+        if (MathF.Abs(difference) <= maxRadians)
+            return target;
+
+        float angle = currentAngle + Math.Sign(difference) * maxRadians;
+        return new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+    }
+
+    private Vector2 ComputeSeparation(IReadOnlyList<Enemy> neighbors)
     {
         Vector2 separation = Vector2.Zero;
 
-        foreach (Enemy other in enemies)
+        foreach (Enemy other in neighbors)
         {
             if (other == this || !other.IsAlive)
                 continue;
@@ -132,11 +161,27 @@ class Enemy
         if (damageCooldown > 0f || !player.IsAlive)
             return;
 
-        if (BoundingRectangle.Intersects(player.BoundingRectangle))
-        {
-            player.TakeDamage(EnemyConstants.ContactDamage);
-            damageCooldown = EnemyConstants.DamageInterval;
-        }
+        if (!BoundingRectangle.Intersects(player.BoundingRectangle))
+            return;
+
+        if (!IsInAttackCone(player.Position))
+            return;
+
+        player.TakeDamage(EnemyConstants.ContactDamage);
+        damageCooldown = EnemyConstants.DamageInterval;
+    }
+
+    private bool IsInAttackCone(Vector2 targetPosition)
+    {
+        Vector2 toTarget = targetPosition - Position;
+
+        if (toTarget.LengthSquared() < 0.0001f)
+            return true;
+
+        float angleToTarget = MathF.Atan2(toTarget.Y, toTarget.X);
+        float headingAngle = MathF.Atan2(heading.Y, heading.X);
+
+        return MathF.Abs(MathHelper.WrapAngle(angleToTarget - headingAngle)) <= EnemyConstants.AttackConeHalfAngle;
     }
 
     public void TakeDamage(float damage)
@@ -166,9 +211,9 @@ class Enemy
 
     public void Draw(GameTime gameTime, SpriteBatch spriteBatch)
     {
-        if (Velocity.X > 0)
+        if (heading.X > 0)
             flip = SpriteEffects.FlipHorizontally;
-        else if (Velocity.X < 0)
+        else if (heading.X < 0)
             flip = SpriteEffects.None;
 
         Color color = hitFlashTime > 0 ? Color.Red : Color.White;

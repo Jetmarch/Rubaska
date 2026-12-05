@@ -15,6 +15,9 @@ class ArenaScene
 
     private Player _player;
     private List<Enemy> _enemies;
+    private WorldGrid _grid;
+    private FlowField _flowField;
+    private readonly List<Enemy> _neighborBuffer = new List<Enemy>();
 
     public CameraShakeOnPlayerDamageController camShakeOnPlayerDamaged { get; private set; }
 
@@ -46,6 +49,9 @@ class ArenaScene
         _camera.Target = _player.Position;
         _camera.Position = _player.Position - viewSize / 2f;
 
+        _grid = new WorldGrid(ArenaConstants.WorldWidth, ArenaConstants.WorldHeight, ArenaConstants.PathGridCellSize);
+        _flowField = new FlowField(_grid);
+
         camShakeOnPlayerDamaged = new CameraShakeOnPlayerDamageController(_player, _camera);
     }
 
@@ -53,11 +59,15 @@ class ArenaScene
     {
         _player.Update(gameTime, inputState);
 
+	// TODO: Decrease update frequency
+        _grid.Rebuild(_enemies);
+        _flowField.Update(_player.Position);
+
         foreach (Enemy enemy in _enemies)
-	// TODO: Create grid structure that contains all entities
-	// On move every entity should update his position on grid
-	// Grid will be used in ComputeSeparation logic for more effitient way to get list of neighbor enemies
-            enemy.Update(gameTime, _player, _enemies);
+        {
+            _grid.GetEnemiesNear(enemy.Position, EnemyConstants.SeparationRadius, _neighborBuffer);
+            enemy.Update(gameTime, _player, _flowField.GetDirection(enemy.Position), _neighborBuffer);
+        }
 
         _enemies.RemoveAll(enemy => enemy.IsRemovable);
 
