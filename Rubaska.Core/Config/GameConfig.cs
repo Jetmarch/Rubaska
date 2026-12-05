@@ -27,6 +27,7 @@ static class GameConfig
     private static readonly Dictionary<string, WeaponConfig> weapons = new Dictionary<string, WeaponConfig>();
 
     public static PlayerConfig Player { get; } = new PlayerConfig();
+    public static ExperienceConfig Experience { get; } = new ExperienceConfig();
     public static IReadOnlyDictionary<string, EnemyConfig> Enemies => enemies;
     public static IReadOnlyDictionary<string, WeaponConfig> Weapons => weapons;
 
@@ -35,6 +36,7 @@ static class GameConfig
     public static void Load()
     {
         Player.CopyFrom(LoadFile(Path.Combine(ConfigDirectory, "player.json"), new PlayerConfig()));
+        Experience.CopyFrom(LoadFile(Path.Combine(ConfigDirectory, "experience.json"), new ExperienceConfig()));
 
         string enemiesDirectory = Path.Combine(ConfigDirectory, "enemies");
         if (Directory.Exists(enemiesDirectory))

@@ -31,6 +31,8 @@ partial class GameplayScreen : GameScreen
     private bool gameOverShown;
     private float gameOverTimer;
 
+    private int pendingLevelUps;
+
     public GameplayScreen()
     {
         TransitionOnTime = TimeSpan.FromSeconds(1.5);
@@ -56,6 +58,7 @@ partial class GameplayScreen : GameScreen
             content.Load<Texture2D>("Sprites/blank"), ScreenManager.BaseScreenSize);
 
         arenaScene.camShakeOnPlayerDamaged.PlayerDied += OnPlayerDied;
+        arenaScene.Player.LeveledUp += OnPlayerLeveledUp;
 
         ScreenManager.Game.ResetElapsedTime();
     }
@@ -92,6 +95,11 @@ partial class GameplayScreen : GameScreen
         playerDied = true;
     }
 
+    private void OnPlayerLeveledUp(object sender, EventArgs e)
+    {
+        pendingLevelUps++;
+    }
+
     private void ShowGameOverScreen()
     {
         MessageBoxScreen gameOverMessageBox = new MessageBoxScreen(Resources.YouDied, false, TimeSpan.Zero);
@@ -112,6 +120,13 @@ partial class GameplayScreen : GameScreen
         ArgumentNullException.ThrowIfNull(inputState);
 
         base.HandleInput(gameTime, inputState);
+
+        if (pendingLevelUps > 0 && !playerDied)
+        {
+            pendingLevelUps--;
+            ScreenManager.AddScreen(new LevelUpScreen(), ControllingPlayer);
+            return;
+        }
 
         bool gamePadDisconnected = !currentGamePadState.IsConnected && previousGamePadState.IsConnected;
 

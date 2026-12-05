@@ -1,0 +1,77 @@
+using System.Collections.Generic;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+
+namespace Rubaska.Core;
+
+/// <summary>
+/// Owns the experience orbs dropped by killed enemies: spawns, magnet-pulls
+/// them toward the player and grants experience on pickup.
+/// </summary>
+class ExperienceSystem
+{
+    private const int OrbTextureSize = 32;
+    private const int PrewarmCount = 8;
+
+    private readonly List<ExperienceOrb> orbs = new List<ExperienceOrb>();
+    private ObjectPool<ExperienceOrb> orbPool;
+    private Texture2D orbTexture;
+
+    public void LoadContent(GraphicsDevice graphicsDevice)
+    {
+        orbTexture = CreateOrbTexture(graphicsDevice);
+        orbPool = new ObjectPool<ExperienceOrb>(() => new ExperienceOrb(), PrewarmCount);
+    }
+
+    public void SpawnOrb(Vector2 position, float value)
+    {
+        ExperienceOrb orb = orbPool.Get();
+        orb.Reset(position, value);
+        orbs.Add(orb);
+    }
+
+    public void Update(GameTime gameTime, Player player)
+    {
+        if (!player.IsAlive)
+            return;
+
+        for (int i = orbs.Count - 1; i >= 0; i--)
+        {
+            if (!orbs[i].Update(gameTime, player))
+                continue;
+
+            player.AddExperience(orbs[i].Value);
+            orbPool.Return(orbs[i]);
+            orbs.RemoveAt(i);
+        }
+    }
+
+    public void Draw(GameTime gameTime, SpriteBatch spriteBatch)
+    {
+        foreach (ExperienceOrb orb in orbs)
+            orb.Draw(gameTime, spriteBatch, orbTexture);
+    }
+
+    private static Texture2D CreateOrbTexture(GraphicsDevice graphicsDevice)
+    {
+        Texture2D texture = new Texture2D(graphicsDevice, OrbTextureSize, OrbTextureSize);
+
+        Color[] data = new Color[OrbTextureSize * OrbTextureSize];
+        Vector2 center = new Vector2(OrbTextureSize / 2f - 0.5f);
+        float radius = OrbTextureSize / 2f;
+
+        for (int y = 0; y < OrbTextureSize; y++)
+        {
+            for (int x = 0; x < OrbTextureSize; x++)
+            {
+                float distance = Vector2.Distance(new Vector2(x, y), center);
+                float alpha = MathHelper.Clamp(1f - distance / radius, 0f, 1f);
+                alpha = alpha * alpha * (3f - 2f * alpha);
+                data[y * OrbTextureSize + x] = Color.White * alpha;
+            }
+        }
+
+        texture.SetData(data);
+        return texture;
+    }
+}

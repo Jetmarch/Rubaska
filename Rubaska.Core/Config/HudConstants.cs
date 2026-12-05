@@ -11,6 +11,9 @@ static class HudConstants
     public const int HealthBarBorder = 2;
     public const int HealthTextOffset = 8;
 
+    public const int XpBarHeight = 10;
+    public const int XpBarSpacing = 4;
+
     public const int AbilitySlotCount = 3;
     public const int AbilitySlotSize = 40;
     public const int AbilitySlotSpacing = 8;
@@ -20,6 +23,7 @@ static class HudConstants
     public static readonly Color HealthBarBackgroundColor = new Color(0, 0, 0, 128);
     public static readonly Color HealthFullColor = new Color(80, 200, 80);
     public static readonly Color HealthEmptyColor = new Color(200, 50, 50);
+    public static readonly Color XpBarFillColor = new Color(90, 170, 240);
 
     public static readonly Color AbilitySlotFrameColor = new Color(255, 255, 255, 96);
     public static readonly Color AbilitySlotBackgroundColor = new Color(0, 0, 0, 96);

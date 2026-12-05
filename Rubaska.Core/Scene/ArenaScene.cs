@@ -24,6 +24,7 @@ class ArenaScene
     private readonly List<Enemy> _neighborBuffer = new List<Enemy>();
     private ArenaDebugOverlay _debugOverlay;
     private WeaponSystem _weaponSystem;
+    private ExperienceSystem _experienceSystem;
 
     private ObjectPool<Enemy> _enemyPool;
     private readonly Random _random = new Random();
@@ -49,7 +50,12 @@ class ArenaScene
 
         EnemyConfig defaultEnemy = GameConfig.GetEnemy(GameConfig.DefaultEnemyType);
 
-        _enemyPool = new ObjectPool<Enemy>(() => new Enemy(content, Vector2.Zero, defaultEnemy), prewarmCount: 8);
+        _enemyPool = new ObjectPool<Enemy>(() =>
+        {
+            Enemy enemy = new Enemy(content, Vector2.Zero, defaultEnemy);
+            enemy.Killed += OnEnemyKilled;
+            return enemy;
+        }, prewarmCount: 8);
 
         _enemies = new List<Enemy>();
         SpawnEnemy(center + new Vector2(500f, 0f));
@@ -70,6 +76,9 @@ class ArenaScene
         _weaponSystem.AddWeapon("aura");
         _weaponSystem.AddWeapon("orbitals");
         _weaponSystem.AddWeapon("fireZone");
+
+        _experienceSystem = new ExperienceSystem();
+        _experienceSystem.LoadContent(graphicsDevice);
 
         _debugOverlay = new ArenaDebugOverlay(_grid, _flowField, _enemies);
         _debugOverlay.LoadContent(content);
@@ -107,6 +116,8 @@ class ArenaScene
 
         _weaponSystem.Update(gameTime, _enemies, _grid);
 
+        _experienceSystem.Update(gameTime, _player);
+
         ClampPlayerPosition();
         ClampEnemyPositions();
 
@@ -127,6 +138,12 @@ class ArenaScene
 
         for (int i = 0; i < ArenaConstants.EnemySpawnBatchSize && _enemies.Count < ArenaConstants.MaxEnemies; i++)
             SpawnEnemy(GetSpawnPosition());
+    }
+
+    private void OnEnemyKilled(object sender, EventArgs e)
+    {
+        Enemy enemy = (Enemy)sender;
+        _experienceSystem.SpawnOrb(enemy.Position, enemy.XpReward);
     }
 
     private void SpawnEnemy(Vector2 position)
@@ -178,6 +195,8 @@ class ArenaScene
 
         foreach (Enemy enemy in _enemies)
             enemy.Draw(gameTime, spriteBatch);
+
+        _experienceSystem.Draw(gameTime, spriteBatch);
 
         _player.Draw(gameTime, spriteBatch);
 

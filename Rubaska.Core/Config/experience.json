@@ -1,0 +1,7 @@
+{
+  "baseXpToLevel": 5,
+  "xpPerLevel": 3,
+  "pickupRadius": 90,
+  "pickupSpeed": 420,
+  "cardCount": 3
+}

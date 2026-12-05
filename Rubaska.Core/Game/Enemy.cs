@@ -25,6 +25,8 @@ class Enemy
     private bool isAlive;
     public bool IsAlive => isAlive;
 
+    public event EventHandler Killed;
+
     public bool IsRemovable => !isAlive && sprite.FrameIndex >= dieAnimation.FrameCount - 1;
 
     public Vector2 Position { get; set; }
@@ -225,6 +227,7 @@ class Enemy
         hitFlashTime = 0f;
         killedSound.Play();
         sprite.PlayAnimation(dieAnimation);
+        Killed?.Invoke(this, EventArgs.Empty);
     }
 
     public void Draw(GameTime gameTime, SpriteBatch spriteBatch)

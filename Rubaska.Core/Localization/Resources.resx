@@ -258,4 +258,10 @@
   <data name="TapToPause" xml:space="preserve">
     <value>Tap To Pause</value>
   </data>
+  <data name="LevelUpTitle" xml:space="preserve">
+    <value>LEVEL UP!</value>
+  </data>
+  <data name="ChooseUpgrade" xml:space="preserve">
+    <value>Choose an upgrade</value>
+  </data>
 </root>

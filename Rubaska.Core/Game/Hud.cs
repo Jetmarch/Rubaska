@@ -25,6 +25,7 @@ class Hud
         spriteBatch.Begin(SpriteSortMode.Deferred, null, null, null, null, null, transform);
 
         DrawHealthBar(spriteBatch);
+        DrawExperienceBar(spriteBatch);
         DrawAbilitySlots(spriteBatch);
 
         spriteBatch.End();
@@ -54,6 +55,33 @@ class Hud
         Vector2 textSize = font.MeasureString(healthText);
         Vector2 textPosition = new Vector2(frame.Right + HudConstants.HealthTextOffset, frame.Center.Y - textSize.Y / 2f);
         spriteBatch.DrawString(font, healthText, textPosition, Color.White);
+    }
+
+    private void DrawExperienceBar(SpriteBatch spriteBatch)
+    {
+        float ratio = MathHelper.Clamp(player.Experience / player.ExperienceToNextLevel, 0f, 1f);
+
+        Rectangle frame = new Rectangle(HudConstants.Margin,
+            HudConstants.Margin + HudConstants.HealthBarHeight + HudConstants.XpBarSpacing,
+            HudConstants.HealthBarWidth, HudConstants.XpBarHeight);
+        spriteBatch.Draw(blankTexture, frame, HudConstants.HealthBarFrameColor);
+
+        int border = HudConstants.HealthBarBorder;
+        Rectangle background = new Rectangle(frame.X + border, frame.Y + border,
+            frame.Width - border * 2, frame.Height - border * 2);
+        spriteBatch.Draw(blankTexture, background, HudConstants.HealthBarBackgroundColor);
+
+        int fillWidth = (int)(background.Width * ratio);
+        if (fillWidth > 0)
+        {
+            spriteBatch.Draw(blankTexture, new Rectangle(background.X, background.Y, fillWidth, background.Height),
+                HudConstants.XpBarFillColor);
+        }
+
+        string levelText = $"LV {player.Level}";
+        Vector2 textSize = font.MeasureString(levelText);
+        Vector2 textPosition = new Vector2(frame.Right + HudConstants.HealthTextOffset, frame.Center.Y - textSize.Y / 2f);
+        spriteBatch.DrawString(font, levelText, textPosition, Color.White);
     }
 
     private void DrawAbilitySlots(SpriteBatch spriteBatch)

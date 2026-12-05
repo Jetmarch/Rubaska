@@ -479,5 +479,23 @@ namespace Rubaska.Core.Localization {
                 return ResourceManager.GetString("YouDied", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to LEVEL UP!.
+        /// </summary>
+        internal static string LevelUpTitle {
+            get {
+                return ResourceManager.GetString("LevelUpTitle", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Choose an upgrade.
+        /// </summary>
+        internal static string ChooseUpgrade {
+            get {
+                return ResourceManager.GetString("ChooseUpgrade", resourceCulture);
+            }
+        }
     }
 }

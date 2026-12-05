@@ -30,8 +30,14 @@ class Player
 
     public float Health { get; private set; }
 
+    public int Level { get; private set; } = 1;
+    public float Experience { get; private set; }
+    public float ExperienceToNextLevel => GameConfig.Experience.BaseXpToLevel
+        + GameConfig.Experience.XpPerLevel * (Level - 1);
+
     public event EventHandler Damaged;
     public event EventHandler Died;
+    public event EventHandler LeveledUp;
 
     public Vector2 Position { get; set; }
 
@@ -93,6 +99,8 @@ class Player
         Position = position;
         Velocity = Vector2.Zero;
         Health = GameConfig.Player.MaxHealth;
+        Level = 1;
+        Experience = 0f;
         isAlive = true;
         sprite.PlayAnimation(idleAnimation);
     }
@@ -162,6 +170,20 @@ class Player
         {
             Health = 0;
             OnKilled();
+        }
+    }
+
+    public void AddExperience(float amount)
+    {
+        if (!IsAlive)
+            return;
+
+        Experience += amount;
+        while (Experience >= ExperienceToNextLevel)
+        {
+            Experience -= ExperienceToNextLevel;
+            Level++;
+            LeveledUp?.Invoke(this, EventArgs.Empty);
         }
     }
 
