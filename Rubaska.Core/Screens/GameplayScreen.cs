@@ -1,5 +1,7 @@
 using System;
+using Rubaska.Core;
 using Rubaska.Core.Inputs;
+using Rubaska.Core.Localization;
 using Rubaska.Core.Scene;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
@@ -17,10 +19,17 @@ partial class GameplayScreen : GameScreen
 
     private SpriteBatch spriteBatch;
 
-    private ArenaScene scene;
+    private ArenaScene arenaScene;
+    private Hud hud;
 
     private GamePadState currentGamePadState;
     private GamePadState previousGamePadState;
+
+    private const float GameOverDelay = 1.5f;
+
+    private bool playerDied;
+    private bool gameOverShown;
+    private float gameOverTimer;
 
     public GameplayScreen()
     {
@@ -40,8 +49,13 @@ partial class GameplayScreen : GameScreen
         MediaPlayer.IsRepeating = true;
         MediaPlayer.Play(content.Load<Song>("Sounds/Music"));
 
-        scene = new ArenaScene();
-        scene.LoadContent(content, ScreenManager.BaseScreenSize);
+        arenaScene = new ArenaScene();
+        arenaScene.LoadContent(content, ScreenManager.BaseScreenSize);
+
+        hud = new Hud(arenaScene.Player, ScreenManager.Font,
+            content.Load<Texture2D>("Sprites/blank"), ScreenManager.BaseScreenSize);
+
+        arenaScene.camShakeOnPlayerDamaged.PlayerDied += OnPlayerDied;
 
         ScreenManager.Game.ResetElapsedTime();
     }
@@ -60,6 +74,37 @@ partial class GameplayScreen : GameScreen
             pauseAlpha = Math.Min(pauseAlpha + 1f / 32, 1);
         else
             pauseAlpha = Math.Max(pauseAlpha - 1f / 32, 0);
+
+        if (playerDied && !gameOverShown && !coveredByOtherScreen)
+        {
+            gameOverTimer += (float)gameTime.ElapsedGameTime.TotalSeconds;
+
+            if (gameOverTimer >= GameOverDelay)
+            {
+                gameOverShown = true;
+                ShowGameOverScreen();
+            }
+        }
+    }
+
+    private void OnPlayerDied(object sender, EventArgs e)
+    {
+        playerDied = true;
+    }
+
+    private void ShowGameOverScreen()
+    {
+        MessageBoxScreen gameOverMessageBox = new MessageBoxScreen(Resources.YouDied, false, TimeSpan.Zero);
+
+        gameOverMessageBox.Accepted += GameOverMessageBoxClosed;
+        gameOverMessageBox.Cancelled += GameOverMessageBoxClosed;
+
+        ScreenManager.AddScreen(gameOverMessageBox, ControllingPlayer);
+    }
+
+    private void GameOverMessageBoxClosed(object sender, PlayerIndexEventArgs e)
+    {
+        LoadingScreen.Load(ScreenManager, false, null, new BackgroundScreen(), new MainMenuScreen());
     }
 
     public override void HandleInput(GameTime gameTime, InputState inputState)
@@ -76,7 +121,7 @@ partial class GameplayScreen : GameScreen
         }
         else
         {
-            scene.Update(gameTime, inputState);
+            arenaScene.Update(gameTime, inputState);
 
             previousGamePadState = currentGamePadState;
             currentGamePadState = inputState.CurrentGamePadStates[0];
@@ -87,7 +132,9 @@ partial class GameplayScreen : GameScreen
     {
         ScreenManager.GraphicsDevice.Clear(ClearOptions.Target, Color.Black, 0, 0);
 
-        scene.Draw(gameTime, spriteBatch, ScreenManager.GlobalTransformation);
+        arenaScene.Draw(gameTime, spriteBatch, ScreenManager.GlobalTransformation);
+
+        hud.Draw(spriteBatch, ScreenManager.GlobalTransformation);
 
         base.Draw(gameTime);
 

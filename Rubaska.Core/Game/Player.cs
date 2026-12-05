@@ -29,6 +29,11 @@ class Player
     private bool isAlive;
     public bool IsAlive => isAlive;
 
+    public float Health { get; private set; }
+
+    public event EventHandler Damaged;
+    public event EventHandler Died;
+
     public Vector2 Position { get; set; }
 
     public Vector2 Velocity { get; private set; }
@@ -86,6 +91,7 @@ class Player
     {
         Position = position;
         Velocity = Vector2.Zero;
+        Health = PlayerConstants.MaxHealth;
         isAlive = true;
         sprite.PlayAnimation(idleAnimation);
     }
@@ -144,11 +150,26 @@ class Player
             sprite.PlayAnimation(idleAnimation);
     }
 
+    public void TakeDamage(float damage)
+    {
+        if (!IsAlive)
+            return;
+
+        Health -= damage;
+        Damaged?.Invoke(this, EventArgs.Empty);
+        if (Health <= 0)
+        {
+            Health = 0;
+            OnKilled();
+        }
+    }
+
     public void OnKilled()
     {
         isAlive = false;
         killedSound.Play();
         sprite.PlayAnimation(dieAnimation);
+        Died?.Invoke(this, EventArgs.Empty);
     }
 
     internal void PowerUp()

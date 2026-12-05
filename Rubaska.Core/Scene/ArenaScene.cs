@@ -1,4 +1,4 @@
-using System;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
@@ -14,6 +14,11 @@ class ArenaScene
     private Texture2D _blankTexture;
 
     private Player _player;
+    private List<Enemy> _enemies;
+
+    public CameraShakeOnPlayerDamageController camShakeOnPlayerDamaged { get; private set; }
+
+    public Player Player => _player;
 
     public void LoadContent(ContentManager content, Vector2 viewSize)
     {
@@ -25,17 +30,39 @@ class ArenaScene
         _camera = new Camera2D(viewport, new Rectangle(0, 0, ArenaConstants.WorldWidth, ArenaConstants.WorldHeight));
         _camera.LookaheadTime = CameraConstants.LookaheadTime;
 
-        _player = new Player(content, new Vector2(ArenaConstants.WorldWidth / 2f, ArenaConstants.WorldHeight / 2f));
+        Vector2 center = new Vector2(ArenaConstants.WorldWidth / 2f, ArenaConstants.WorldHeight / 2f);
+
+        _player = new Player(content, center);
+
+        _enemies = new List<Enemy>
+        {
+            new Enemy(content, center + new Vector2(500f, 0f)),
+            new Enemy(content, center + new Vector2(-500f, 0f)),
+            new Enemy(content, center + new Vector2(0f, 500f)),
+            new Enemy(content, center + new Vector2(0f, -500f)),
+            new Enemy(content, center + new Vector2(350f, 350f)),
+        };
 
         _camera.Target = _player.Position;
         _camera.Position = _player.Position - viewSize / 2f;
+
+        camShakeOnPlayerDamaged = new CameraShakeOnPlayerDamageController(_player, _camera);
     }
 
     public void Update(GameTime gameTime, InputState inputState)
     {
         _player.Update(gameTime, inputState);
 
+        foreach (Enemy enemy in _enemies)
+	// TODO: Create grid structure that contains all entities
+	// On move every entity should update his position on grid
+	// Grid will be used in ComputeSeparation logic for more effitient way to get list of neighbor enemies
+            enemy.Update(gameTime, _player, _enemies);
+
+        _enemies.RemoveAll(enemy => enemy.IsRemovable);
+
         ClampPlayerPosition();
+        ClampEnemyPositions();
 
         _camera.Target = _player.Position;
         _camera.TargetVelocity = _player.Velocity;
@@ -50,12 +77,27 @@ class ArenaScene
         _player.Position = playerPosition;
     }
 
+    private void ClampEnemyPositions()
+    {
+        foreach (Enemy enemy in _enemies)
+        {
+            Vector2 enemyPosition = enemy.Position;
+            enemyPosition.X = MathHelper.Clamp(enemyPosition.X, 0f, ArenaConstants.WorldWidth);
+            enemyPosition.Y = MathHelper.Clamp(enemyPosition.Y, 0f, ArenaConstants.WorldHeight);
+            enemy.Position = enemyPosition;
+        }
+    }
+
     public void Draw(GameTime gameTime, SpriteBatch spriteBatch, Matrix globalTransform)
     {
         spriteBatch.Begin(SpriteSortMode.Deferred, null, null, null, null, null, _camera.Transform * globalTransform);
 
         DrawWorldGrid(spriteBatch);
         DrawWorldBorder(spriteBatch);
+
+        foreach (Enemy enemy in _enemies)
+            enemy.Draw(gameTime, spriteBatch);
+
         _player.Draw(gameTime, spriteBatch);
 
         spriteBatch.End();
