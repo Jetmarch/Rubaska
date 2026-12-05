@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Rubaska.Core.Config;
+using Rubaska.Core.Debugging;
 using Rubaska.Core.Inputs;
 
 namespace Rubaska.Core.Scene;
@@ -18,6 +19,7 @@ class ArenaScene
     private WorldGrid _grid;
     private FlowField _flowField;
     private readonly List<Enemy> _neighborBuffer = new List<Enemy>();
+    private ArenaDebugOverlay _debugOverlay;
 
     public CameraShakeOnPlayerDamageController camShakeOnPlayerDamaged { get; private set; }
 
@@ -52,6 +54,9 @@ class ArenaScene
         _grid = new WorldGrid(ArenaConstants.WorldWidth, ArenaConstants.WorldHeight, ArenaConstants.PathGridCellSize);
         _flowField = new FlowField(_grid);
 
+        _debugOverlay = new ArenaDebugOverlay(_grid, _flowField, _enemies);
+        _debugOverlay.LoadContent(content);
+
         camShakeOnPlayerDamaged = new CameraShakeOnPlayerDamageController(_player, _camera);
     }
 
@@ -77,6 +82,8 @@ class ArenaScene
         _camera.Target = _player.Position;
         _camera.TargetVelocity = _player.Velocity;
         _camera.Update(gameTime);
+
+        _debugOverlay.Update(inputState);
     }
 
     private void ClampPlayerPosition()
@@ -109,6 +116,8 @@ class ArenaScene
             enemy.Draw(gameTime, spriteBatch);
 
         _player.Draw(gameTime, spriteBatch);
+
+        _debugOverlay.Draw(spriteBatch);
 
         spriteBatch.End();
     }

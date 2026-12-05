@@ -26,9 +26,21 @@ class FlowField
         _flow = new Vector2[grid.Columns * grid.Rows];
     }
 
+    public Point TargetCell => _targetCell;
+
     public Vector2 GetDirection(Vector2 worldPosition)
     {
         return _flow[_grid.CellIndex(_grid.WorldToCell(worldPosition))];
+    }
+
+    public Vector2 GetDirection(Point cell)
+    {
+        return _flow[_grid.CellIndex(cell)];
+    }
+
+    public int GetIntegrationCost(Point cell)
+    {
+        return _integration[_grid.CellIndex(cell)];
     }
 
     public void Update(Vector2 targetWorldPosition)

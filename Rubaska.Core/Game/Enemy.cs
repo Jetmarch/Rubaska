@@ -30,6 +30,8 @@ class Enemy
 
     public Vector2 Velocity { get; private set; }
 
+    public Vector2 Heading => heading;
+
     public float Health { get; private set; }
     public float XpReward => EnemyConstants.XpReward;
 
