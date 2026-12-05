@@ -1,0 +1,95 @@
+using System;
+using System.Collections.Generic;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Rubaska.Core.Config;
+
+namespace Rubaska.Core.Weapons;
+
+/// <summary>
+/// Persistent weapon: orbs circle the player and damage enemies on contact.
+/// Each enemy has its own hit cooldown so a single pass does not drain it
+/// every frame.
+/// </summary>
+class OrbitalWeapon : Weapon
+{
+    private readonly Dictionary<Enemy, float> hitCooldowns = new Dictionary<Enemy, float>();
+    private readonly List<Enemy> cooldownSnapshot = new List<Enemy>();
+
+    private float angle;
+    private Vector2 lastCenter;
+    private float lastDistance;
+
+    public OrbitalWeapon(WeaponConfig config) : base(config)
+    {
+    }
+
+    public override void Update(GameTime gameTime, WeaponContext context)
+    {
+        float elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
+
+        angle += config.OrbitalAngularSpeed * elapsed;
+
+        PlayerStats stats = context.Player.Stats;
+        lastCenter = context.Player.Position;
+        lastDistance = config.OrbitDistance * stats.AreaMultiplier;
+        float damage = config.Damage * stats.DamageMultiplier;
+
+        UpdateHitCooldowns(elapsed);
+
+        for (int i = 0; i < config.OrbitalCount; i++)
+        {
+            Vector2 orbitalPosition = GetOrbitalPosition(i);
+
+            context.Grid.GetEnemiesNear(orbitalPosition, config.OrbitalSize + QueryPadding, context.QueryBuffer);
+            foreach (Enemy enemy in context.QueryBuffer)
+            {
+                if (!enemy.IsAlive || hitCooldowns.ContainsKey(enemy))
+                    continue;
+                if (!enemy.IntersectsCircle(orbitalPosition, config.OrbitalSize))
+                    continue;
+
+                enemy.TakeDamage(damage);
+                hitCooldowns[enemy] = config.OrbitalHitCooldown;
+            }
+        }
+    }
+
+    private void UpdateHitCooldowns(float elapsed)
+    {
+        cooldownSnapshot.Clear();
+        cooldownSnapshot.AddRange(hitCooldowns.Keys);
+
+        foreach (Enemy enemy in cooldownSnapshot)
+        {
+            float remaining = hitCooldowns[enemy] - elapsed;
+            if (remaining <= 0f || !enemy.IsAlive)
+                hitCooldowns.Remove(enemy);
+            else
+                hitCooldowns[enemy] = remaining;
+        }
+    }
+
+    private Vector2 GetOrbitalPosition(int index)
+    {
+        float orbitalAngle = angle + MathHelper.TwoPi * index / config.OrbitalCount;
+        Vector2 offset = new Vector2(MathF.Cos(orbitalAngle), MathF.Sin(orbitalAngle));
+
+        return lastCenter + offset * lastDistance;
+    }
+
+    public override void DrawOver(GameTime gameTime, SpriteBatch spriteBatch, Texture2D circleTexture)
+    {
+        if (lastDistance <= 0f)
+            return;
+
+        float scale = config.OrbitalSize * 2f / circleTexture.Width;
+        Vector2 origin = new Vector2(circleTexture.Width / 2f);
+
+        for (int i = 0; i < config.OrbitalCount; i++)
+        {
+            spriteBatch.Draw(circleTexture, GetOrbitalPosition(i), null, config.TintColor,
+                0f, origin, scale, SpriteEffects.None, 0f);
+        }
+    }
+}

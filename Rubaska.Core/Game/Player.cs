@@ -37,6 +37,8 @@ class Player
 
     public Vector2 Velocity { get; private set; }
 
+    public PlayerStats Stats { get; } = new PlayerStats();
+
     private Vector2 movement;
 
     private Rectangle localBounds;

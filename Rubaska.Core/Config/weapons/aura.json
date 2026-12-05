@@ -1,0 +1,9 @@
+{
+  // Aura: persistent zone around the player, damages everything inside on each tick.
+  "name": "Aura",
+  "behavior": "aura",
+  "damage": 0.5,
+  "tickInterval": 0.5,
+  "radius": 110,
+  "tint": "#66CCFF"
+}

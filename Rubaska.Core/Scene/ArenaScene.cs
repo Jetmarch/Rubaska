@@ -6,6 +6,7 @@ using Microsoft.Xna.Framework.Input;
 using Rubaska.Core.Config;
 using Rubaska.Core.Debugging;
 using Rubaska.Core.Inputs;
+using Rubaska.Core.Weapons;
 
 namespace Rubaska.Core.Scene;
 
@@ -21,12 +22,13 @@ class ArenaScene
     private FlowField _flowField;
     private readonly List<Enemy> _neighborBuffer = new List<Enemy>();
     private ArenaDebugOverlay _debugOverlay;
+    private WeaponSystem _weaponSystem;
 
     public CameraShakeOnPlayerDamageController camShakeOnPlayerDamaged { get; private set; }
 
     public Player Player => _player;
 
-    public void LoadContent(ContentManager content, Vector2 viewSize)
+    public void LoadContent(ContentManager content, GraphicsDevice graphicsDevice, Vector2 viewSize)
     {
         _content = content;
         _blankTexture = content.Load<Texture2D>("Sprites/blank");
@@ -57,6 +59,13 @@ class ArenaScene
         _grid = new WorldGrid(ArenaConstants.WorldWidth, ArenaConstants.WorldHeight, ArenaConstants.PathGridCellSize);
         _flowField = new FlowField(_grid);
 
+        _weaponSystem = new WeaponSystem(_player);
+        _weaponSystem.LoadContent(graphicsDevice);
+        _weaponSystem.AddWeapon("magicMissile");
+        _weaponSystem.AddWeapon("aura");
+        _weaponSystem.AddWeapon("orbitals");
+        _weaponSystem.AddWeapon("fireZone");
+
         _debugOverlay = new ArenaDebugOverlay(_grid, _flowField, _enemies);
         _debugOverlay.LoadContent(content);
 
@@ -81,6 +90,8 @@ class ArenaScene
         }
 
         _enemies.RemoveAll(enemy => enemy.IsRemovable);
+
+        _weaponSystem.Update(gameTime, _enemies, _grid);
 
         ClampPlayerPosition();
         ClampEnemyPositions();
@@ -118,10 +129,14 @@ class ArenaScene
         DrawWorldGrid(spriteBatch);
         DrawWorldBorder(spriteBatch);
 
+        _weaponSystem.DrawUnder(gameTime, spriteBatch);
+
         foreach (Enemy enemy in _enemies)
             enemy.Draw(gameTime, spriteBatch);
 
         _player.Draw(gameTime, spriteBatch);
+
+        _weaponSystem.DrawOver(gameTime, spriteBatch);
 
         _debugOverlay.Draw(spriteBatch);
 

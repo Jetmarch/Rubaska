@@ -24,9 +24,11 @@ static class GameConfig
     };
 
     private static readonly Dictionary<string, EnemyConfig> enemies = new Dictionary<string, EnemyConfig>();
+    private static readonly Dictionary<string, WeaponConfig> weapons = new Dictionary<string, WeaponConfig>();
 
     public static PlayerConfig Player { get; } = new PlayerConfig();
     public static IReadOnlyDictionary<string, EnemyConfig> Enemies => enemies;
+    public static IReadOnlyDictionary<string, WeaponConfig> Weapons => weapons;
 
     private static string ConfigDirectory => Path.Combine(AppContext.BaseDirectory, "Config");
 
@@ -51,6 +53,21 @@ static class GameConfig
 
         if (!enemies.ContainsKey(DefaultEnemyType))
             enemies.Add(DefaultEnemyType, new EnemyConfig());
+
+        string weaponsDirectory = Path.Combine(ConfigDirectory, "weapons");
+        if (Directory.Exists(weaponsDirectory))
+        {
+            foreach (string file in Directory.GetFiles(weaponsDirectory, "*.json"))
+            {
+                string type = Path.GetFileNameWithoutExtension(file);
+                WeaponConfig loaded = LoadFile(file, new WeaponConfig());
+
+                if (weapons.TryGetValue(type, out WeaponConfig existing))
+                    existing.CopyFrom(loaded);
+                else
+                    weapons[type] = loaded;
+            }
+        }
     }
 
     public static EnemyConfig GetEnemy(string type)
@@ -59,6 +76,14 @@ static class GameConfig
             return config;
 
         return enemies[DefaultEnemyType];
+    }
+
+    public static WeaponConfig GetWeapon(string type)
+    {
+        if (type != null && weapons.TryGetValue(type, out WeaponConfig config))
+            return config;
+
+        return null;
     }
 
     private static T LoadFile<T>(string path, T fallback) where T : new()

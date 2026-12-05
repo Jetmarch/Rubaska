@@ -50,7 +50,7 @@ partial class GameplayScreen : GameScreen
         MediaPlayer.Play(content.Load<Song>("Sounds/Music"));
 
         arenaScene = new ArenaScene();
-        arenaScene.LoadContent(content, ScreenManager.BaseScreenSize);
+        arenaScene.LoadContent(content, ScreenManager.GraphicsDevice, ScreenManager.BaseScreenSize);
 
         hud = new Hud(arenaScene.Player, ScreenManager.Font,
             content.Load<Texture2D>("Sprites/blank"), ScreenManager.BaseScreenSize);

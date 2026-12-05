@@ -1,0 +1,12 @@
+{
+  // Orbitals: orbs circling the player, damage on contact with a per-enemy hit cooldown.
+  "name": "Orbitals",
+  "behavior": "orbital",
+  "damage": 1,
+  "orbitalCount": 2,
+  "orbitDistance": 90,
+  "orbitalSize": 14,
+  "orbitalAngularSpeedDegrees": 200,
+  "orbitalHitCooldown": 0.5,
+  "tint": "#B080FF"
+}

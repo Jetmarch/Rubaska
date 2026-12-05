@@ -1,0 +1,12 @@
+{
+  // Fire Zone: drops a stationary damage zone under the player every few seconds.
+  "name": "Fire Zone",
+  "behavior": "groundZone",
+  "targeting": "playerPosition",
+  "cooldown": 4,
+  "damage": 0.5,
+  "radius": 100,
+  "tickInterval": 0.5,
+  "duration": 3,
+  "tint": "#FF7043"
+}
