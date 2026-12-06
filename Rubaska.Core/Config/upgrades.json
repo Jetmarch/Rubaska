@@ -1,0 +1,87 @@
+{
+  // Upgrade pool offered on level-up. Key = upgrade id. All upgrades stack
+  // without a limit; "weight" scales the pick probability (default 1).
+  // Multiplicative effects add "value" to a multiplier starting at 1
+  // (0.1 = +10%, -0.1 = -10%); flat effects (maxHealth, projectileCount)
+  // add the raw value. Targets: player | arena | enemy | weapon | projectile.
+
+  // Player
+  "swiftBoots": {
+    "name": "Swift Boots",
+    "description": "+10% move speed",
+    "target": "player",
+    "effect": "moveSpeed",
+    "value": 0.10
+  },
+  "vitality": {
+    "name": "Vitality",
+    "description": "+1 max health. Heals 1",
+    "target": "player",
+    "effect": "maxHealth",
+    "value": 1
+  },
+
+  // Weapon
+  "sharpening": {
+    "name": "Sharpening",
+    "description": "+10% weapon damage",
+    "target": "weapon",
+    "effect": "damage",
+    "value": 0.10
+  },
+  "adrenaline": {
+    "name": "Adrenaline",
+    "description": "-10% weapon cooldown",
+    "target": "weapon",
+    "effect": "cooldown",
+    "value": -0.10
+  },
+  "amplification": {
+    "name": "Amplification",
+    "description": "+15% effect area",
+    "target": "weapon",
+    "effect": "area",
+    "value": 0.15
+  },
+
+  // Projectile
+  "splitShot": {
+    "name": "Split Shot",
+    "description": "+1 projectile per shot",
+    "target": "projectile",
+    "effect": "projectileCount",
+    "value": 1
+  },
+  "tailwind": {
+    "name": "Tailwind",
+    "description": "+15% projectile speed",
+    "target": "projectile",
+    "effect": "projectileSpeed",
+    "value": 0.15
+  },
+
+  // Enemy
+  "cripplingFog": {
+    "name": "Crippling Fog",
+    "description": "Enemies move 10% slower",
+    "target": "enemy",
+    "effect": "enemySpeed",
+    "value": -0.10
+  },
+  "dullingAura": {
+    "name": "Dulling Aura",
+    "description": "Enemies deal 15% less damage",
+    "target": "enemy",
+    "effect": "enemyDamage",
+    "value": -0.15
+  },
+
+  // Arena
+  "expansion": {
+    "name": "Expansion",
+    "description": "The arena grows by 10%",
+    "target": "arena",
+    "effect": "worldSize",
+    "value": 0.10
+  }
+}

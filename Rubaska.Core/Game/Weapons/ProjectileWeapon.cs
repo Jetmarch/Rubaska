@@ -10,6 +10,9 @@ namespace Rubaska.Core.Weapons;
 /// </summary>
 class ProjectileWeapon : Weapon
 {
+    /// <summary>Fan angle per extra projectile when the config defines no spread of its own.</summary>
+    private static readonly float DefaultSpreadPerExtraShot = MathHelper.ToRadians(8f);
+
     public ProjectileWeapon(WeaponConfig config) : base(config)
     {
     }
@@ -20,24 +23,27 @@ class ProjectileWeapon : Weapon
         if (direction == Vector2.Zero)
             return;
 
-        float damage = config.Damage * context.Player.Stats.DamageMultiplier;
+        PlayerStats stats = context.Player.Stats;
+        float damage = config.Damage * stats.DamageMultiplier;
 
-        int count = Math.Max(1, config.ProjectileCount);
+        int count = Math.Max(1, config.ProjectileCount + stats.ProjectileCountBonus);
+        float spread = config.Spread > 0f ? config.Spread : DefaultSpreadPerExtraShot * (count - 1);
+
         for (int i = 0; i < count; i++)
         {
             Vector2 shotDirection = direction;
             if (count > 1)
             {
-                float spreadOffset = (i / (float)(count - 1) - 0.5f) * config.Spread;
+                float spreadOffset = (i / (float)(count - 1) - 0.5f) * spread;
                 shotDirection = Rotate(direction, spreadOffset);
             }
 
             context.SpawnProjectile(
                 context.Player.Position,
                 shotDirection,
-                config.ProjectileSpeed,
+                config.ProjectileSpeed * stats.ProjectileSpeedMultiplier,
                 damage,
-                config.ProjectileRadius,
+                config.ProjectileRadius * stats.AreaMultiplier,
                 config.ProjectileLifetime,
                 config.Pierce,
                 config.TintColor);

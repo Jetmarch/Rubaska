@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Rubaska.Core.Config;
 
@@ -21,15 +22,18 @@ static class GameConfig
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
     };
 
     private static readonly Dictionary<string, EnemyConfig> enemies = new Dictionary<string, EnemyConfig>();
     private static readonly Dictionary<string, WeaponConfig> weapons = new Dictionary<string, WeaponConfig>();
+    private static readonly Dictionary<string, UpgradeDefinition> upgrades = new Dictionary<string, UpgradeDefinition>();
 
     public static PlayerConfig Player { get; } = new PlayerConfig();
     public static ExperienceConfig Experience { get; } = new ExperienceConfig();
     public static IReadOnlyDictionary<string, EnemyConfig> Enemies => enemies;
     public static IReadOnlyDictionary<string, WeaponConfig> Weapons => weapons;
+    public static IReadOnlyDictionary<string, UpgradeDefinition> Upgrades => upgrades;
 
     private static string ConfigDirectory => Path.Combine(AppContext.BaseDirectory, "Config");
 
@@ -55,6 +59,15 @@ static class GameConfig
 
         if (!enemies.ContainsKey(DefaultEnemyType))
             enemies.Add(DefaultEnemyType, new EnemyConfig());
+
+        upgrades.Clear();
+        Dictionary<string, UpgradeDefinition> loadedUpgrades =
+            LoadFile(Path.Combine(ConfigDirectory, "upgrades.json"), new Dictionary<string, UpgradeDefinition>());
+        foreach (KeyValuePair<string, UpgradeDefinition> pair in loadedUpgrades)
+        {
+            pair.Value.Id = pair.Key;
+            upgrades.Add(pair.Key, pair.Value);
+        }
 
         string weaponsDirectory = Path.Combine(ConfigDirectory, "weapons");
         if (Directory.Exists(weaponsDirectory))

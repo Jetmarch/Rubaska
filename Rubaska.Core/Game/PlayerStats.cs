@@ -1,12 +1,19 @@
 namespace Rubaska.Core;
 
 /// <summary>
-/// Runtime stat multipliers applied to all weapons. Level-ups and passive
-/// items will modify these values; by default everything is neutral (1.0).
+/// Runtime stat modifiers of the player and their weapons. Upgrades modify
+/// these values; by default everything is neutral (multipliers 1.0, bonuses 0).
+/// Multipliers are additive deltas: +0.1 means +10% of the base value.
 /// </summary>
 class PlayerStats
 {
     public float DamageMultiplier { get; set; } = 1f;
     public float CooldownMultiplier { get; set; } = 1f;
     public float AreaMultiplier { get; set; } = 1f;
+
+    public float MoveSpeedMultiplier { get; set; } = 1f;
+    public float MaxHealthBonus { get; set; }
+
+    public int ProjectileCountBonus { get; set; }
+    public float ProjectileSpeedMultiplier { get; set; } = 1f;
 }

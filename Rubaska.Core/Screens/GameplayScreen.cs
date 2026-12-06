@@ -124,7 +124,7 @@ partial class GameplayScreen : GameScreen
         if (pendingLevelUps > 0 && !playerDied)
         {
             pendingLevelUps--;
-            ScreenManager.AddScreen(new LevelUpScreen(), ControllingPlayer);
+            ScreenManager.AddScreen(new LevelUpScreen(arenaScene.Upgrades), ControllingPlayer);
             return;
         }
 

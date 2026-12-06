@@ -106,15 +106,15 @@ class Enemy
         sprite.PlayAnimation(runAnimation);
     }
 
-    public void Update(GameTime gameTime, Player player, Vector2 pathDirection, IReadOnlyList<Enemy> neighbors)
+    public void Update(GameTime gameTime, Player player, Vector2 pathDirection, IReadOnlyList<Enemy> neighbors, UpgradeManager upgrades)
     {
         if (!IsAlive)
             return;
 
         float elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
 
-        Move(player, pathDirection, neighbors, elapsed);
-        UpdateContactDamage(player);
+        Move(player, pathDirection, neighbors, upgrades, elapsed);
+        UpdateContactDamage(player, upgrades);
 
         if (damageCooldown > 0f)
             damageCooldown -= elapsed;
@@ -122,7 +122,7 @@ class Enemy
             hitFlashTime -= elapsed;
     }
 
-    private void Move(Player player, Vector2 pathDirection, IReadOnlyList<Enemy> neighbors, float elapsed)
+    private void Move(Player player, Vector2 pathDirection, IReadOnlyList<Enemy> neighbors, UpgradeManager upgrades, float elapsed)
     {
         Vector2 desiredDirection = pathDirection;
 
@@ -138,7 +138,7 @@ class Enemy
         if (desiredDirection != Vector2.Zero)
             heading = RotateToward(heading, desiredDirection, config.TurnSpeed * elapsed);
 
-        Velocity = heading * config.Speed + ComputeSeparation(neighbors) * config.SeparationSpeed;
+        Velocity = heading * config.Speed * upgrades.EnemySpeedMultiplier + ComputeSeparation(neighbors) * config.SeparationSpeed;
         Position += Velocity * elapsed;
 
         sprite.PlayAnimation(runAnimation);
@@ -176,7 +176,7 @@ class Enemy
         return separation;
     }
 
-    private void UpdateContactDamage(Player player)
+    private void UpdateContactDamage(Player player, UpgradeManager upgrades)
     {
         if (damageCooldown > 0f || !player.IsAlive)
             return;
@@ -187,7 +187,7 @@ class Enemy
         if (!IsInAttackCone(player.Position))
             return;
 
-        player.TakeDamage(config.ContactDamage);
+        player.TakeDamage(config.ContactDamage * upgrades.EnemyDamageMultiplier);
         damageCooldown = config.DamageInterval;
     }
 

@@ -21,8 +21,8 @@ class ArenaDebugOverlay
     private const float ArrowLengthFactor = 0.35f;
     private const float LineThickness = 2f;
 
-    private readonly WorldGrid _grid;
-    private readonly FlowField _flowField;
+    private WorldGrid _grid;
+    private FlowField _flowField;
     private readonly IReadOnlyList<Enemy> _enemies;
 
     private Texture2D _blankTexture;
@@ -34,6 +34,13 @@ class ArenaDebugOverlay
         _grid = grid;
         _flowField = flowField;
         _enemies = enemies;
+    }
+
+    /// <summary>Repoints the overlay at rebuilt field state (e.g. after the world is resized).</summary>
+    public void SetField(WorldGrid grid, FlowField flowField)
+    {
+        _grid = grid;
+        _flowField = flowField;
     }
 
     public void LoadContent(ContentManager content)

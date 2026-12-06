@@ -18,6 +18,7 @@ class ArenaScene
     private Texture2D _blankTexture;
 
     private Player _player;
+    private UpgradeManager _upgrades;
     private List<Enemy> _enemies;
     private WorldGrid _grid;
     private FlowField _flowField;
@@ -33,6 +34,7 @@ class ArenaScene
     public CameraShakeOnPlayerDamageController camShakeOnPlayerDamaged { get; private set; }
 
     public Player Player => _player;
+    public UpgradeManager Upgrades => _upgrades;
 
     public void LoadContent(ContentManager content, GraphicsDevice graphicsDevice, Vector2 viewSize)
     {
@@ -41,12 +43,15 @@ class ArenaScene
 
         var viewport = new Viewport(0, 0, (int)viewSize.X, (int)viewSize.Y);
 
-        _camera = new Camera2D(viewport, new Rectangle(0, 0, ArenaConstants.WorldWidth, ArenaConstants.WorldHeight));
-        _camera.LookaheadTime = CameraConstants.LookaheadTime;
-
         Vector2 center = new Vector2(ArenaConstants.WorldWidth / 2f, ArenaConstants.WorldHeight / 2f);
 
         _player = new Player(content, center);
+
+        _upgrades = new UpgradeManager(_player);
+        _upgrades.WorldSizeChanged += OnWorldSizeChanged;
+
+        _camera = new Camera2D(viewport, new Rectangle(0, 0, (int)_upgrades.WorldWidth, (int)_upgrades.WorldHeight));
+        _camera.LookaheadTime = CameraConstants.LookaheadTime;
 
         EnemyConfig defaultEnemy = GameConfig.GetEnemy(GameConfig.DefaultEnemyType);
 
@@ -67,7 +72,7 @@ class ArenaScene
         _camera.Target = _player.Position;
         _camera.Position = _player.Position - viewSize / 2f;
 
-        _grid = new WorldGrid(ArenaConstants.WorldWidth, ArenaConstants.WorldHeight, ArenaConstants.PathGridCellSize);
+        _grid = new WorldGrid((int)_upgrades.WorldWidth, (int)_upgrades.WorldHeight, ArenaConstants.PathGridCellSize);
         _flowField = new FlowField(_grid);
 
         _weaponSystem = new WeaponSystem(_player);
@@ -102,7 +107,7 @@ class ArenaScene
         foreach (Enemy enemy in _enemies)
         {
             _grid.GetEnemiesNear(enemy.Position, enemy.SeparationRadius, _neighborBuffer);
-            enemy.Update(gameTime, _player, _flowField.GetDirection(enemy.Position), _neighborBuffer);
+            enemy.Update(gameTime, _player, _flowField.GetDirection(enemy.Position), _neighborBuffer, _upgrades);
         }
 
         for (int i = _enemies.Count - 1; i >= 0; i--)
@@ -126,6 +131,14 @@ class ArenaScene
         _camera.Update(gameTime);
 
         _debugOverlay.Update(inputState);
+    }
+
+    private void OnWorldSizeChanged(object sender, EventArgs e)
+    {
+        _grid = new WorldGrid((int)_upgrades.WorldWidth, (int)_upgrades.WorldHeight, ArenaConstants.PathGridCellSize);
+        _flowField = new FlowField(_grid);
+        _debugOverlay.SetField(_grid, _flowField);
+        _camera.WorldBounds = new Rectangle(0, 0, (int)_upgrades.WorldWidth, (int)_upgrades.WorldHeight);
     }
 
     private void UpdateSpawner(GameTime gameTime)
@@ -159,8 +172,8 @@ class ArenaScene
         Vector2 offset = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * ArenaConstants.EnemySpawnRingRadius;
         Vector2 position = _player.Position + offset;
 
-        position.X = MathHelper.Clamp(position.X, 0f, ArenaConstants.WorldWidth);
-        position.Y = MathHelper.Clamp(position.Y, 0f, ArenaConstants.WorldHeight);
+        position.X = MathHelper.Clamp(position.X, 0f, _upgrades.WorldWidth);
+        position.Y = MathHelper.Clamp(position.Y, 0f, _upgrades.WorldHeight);
 
         return position;
     }
@@ -168,8 +181,8 @@ class ArenaScene
     private void ClampPlayerPosition()
     {
         Vector2 playerPosition = _player.Position;
-        playerPosition.X = MathHelper.Clamp(playerPosition.X, 0f, ArenaConstants.WorldWidth);
-        playerPosition.Y = MathHelper.Clamp(playerPosition.Y, 0f, ArenaConstants.WorldHeight);
+        playerPosition.X = MathHelper.Clamp(playerPosition.X, 0f, _upgrades.WorldWidth);
+        playerPosition.Y = MathHelper.Clamp(playerPosition.Y, 0f, _upgrades.WorldHeight);
         _player.Position = playerPosition;
     }
 
@@ -178,8 +191,8 @@ class ArenaScene
         foreach (Enemy enemy in _enemies)
         {
             Vector2 enemyPosition = enemy.Position;
-            enemyPosition.X = MathHelper.Clamp(enemyPosition.X, 0f, ArenaConstants.WorldWidth);
-            enemyPosition.Y = MathHelper.Clamp(enemyPosition.Y, 0f, ArenaConstants.WorldHeight);
+            enemyPosition.X = MathHelper.Clamp(enemyPosition.X, 0f, _upgrades.WorldWidth);
+            enemyPosition.Y = MathHelper.Clamp(enemyPosition.Y, 0f, _upgrades.WorldHeight);
             enemy.Position = enemyPosition;
         }
     }
@@ -209,20 +222,25 @@ class ArenaScene
 
     private void DrawWorldGrid(SpriteBatch spriteBatch)
     {
-        for (int x = 0; x <= ArenaConstants.WorldWidth; x += ArenaConstants.GridCellSize)
-            spriteBatch.Draw(_blankTexture, new Rectangle(x, 0, 1, ArenaConstants.WorldHeight), ArenaConstants.GridColor);
+        int worldWidth = (int)_upgrades.WorldWidth;
+        int worldHeight = (int)_upgrades.WorldHeight;
 
-        for (int y = 0; y <= ArenaConstants.WorldHeight; y += ArenaConstants.GridCellSize)
-            spriteBatch.Draw(_blankTexture, new Rectangle(0, y, ArenaConstants.WorldWidth, 1), ArenaConstants.GridColor);
+        for (int x = 0; x <= worldWidth; x += ArenaConstants.GridCellSize)
+            spriteBatch.Draw(_blankTexture, new Rectangle(x, 0, 1, worldHeight), ArenaConstants.GridColor);
+
+        for (int y = 0; y <= worldHeight; y += ArenaConstants.GridCellSize)
+            spriteBatch.Draw(_blankTexture, new Rectangle(0, y, worldWidth, 1), ArenaConstants.GridColor);
     }
 
     private void DrawWorldBorder(SpriteBatch spriteBatch)
     {
         int thickness = ArenaConstants.BorderThickness;
+        int worldWidth = (int)_upgrades.WorldWidth;
+        int worldHeight = (int)_upgrades.WorldHeight;
 
-        spriteBatch.Draw(_blankTexture, new Rectangle(0, 0, ArenaConstants.WorldWidth, thickness), ArenaConstants.BorderColor);
-        spriteBatch.Draw(_blankTexture, new Rectangle(0, ArenaConstants.WorldHeight - thickness, ArenaConstants.WorldWidth, thickness), ArenaConstants.BorderColor);
-        spriteBatch.Draw(_blankTexture, new Rectangle(0, 0, thickness, ArenaConstants.WorldHeight), ArenaConstants.BorderColor);
-        spriteBatch.Draw(_blankTexture, new Rectangle(ArenaConstants.WorldWidth - thickness, 0, thickness, ArenaConstants.WorldHeight), ArenaConstants.BorderColor);
+        spriteBatch.Draw(_blankTexture, new Rectangle(0, 0, worldWidth, thickness), ArenaConstants.BorderColor);
+        spriteBatch.Draw(_blankTexture, new Rectangle(0, worldHeight - thickness, worldWidth, thickness), ArenaConstants.BorderColor);
+        spriteBatch.Draw(_blankTexture, new Rectangle(0, 0, thickness, worldHeight), ArenaConstants.BorderColor);
+        spriteBatch.Draw(_blankTexture, new Rectangle(worldWidth - thickness, 0, thickness, worldHeight), ArenaConstants.BorderColor);
     }
 }

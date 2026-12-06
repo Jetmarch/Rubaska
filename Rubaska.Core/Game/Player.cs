@@ -29,6 +29,7 @@ class Player
     public bool IsAlive => isAlive;
 
     public float Health { get; private set; }
+    public float MaxHealth => GameConfig.Player.MaxHealth + Stats.MaxHealthBonus;
 
     public int Level { get; private set; } = 1;
     public float Experience { get; private set; }
@@ -98,7 +99,7 @@ class Player
     {
         Position = position;
         Velocity = Vector2.Zero;
-        Health = GameConfig.Player.MaxHealth;
+        Health = MaxHealth;
         Level = 1;
         Experience = 0f;
         isAlive = true;
@@ -147,7 +148,7 @@ class Player
         if (direction.LengthSquared() > 1.0f)
             direction.Normalize();
 
-        Velocity = direction * GameConfig.Player.Speed;
+        Velocity = direction * GameConfig.Player.Speed * Stats.MoveSpeedMultiplier;
         Position += Velocity * elapsed;
 
         if (IsPoweredUp)
@@ -171,6 +172,14 @@ class Player
             Health = 0;
             OnKilled();
         }
+    }
+
+    public void Heal(float amount)
+    {
+        if (!IsAlive)
+            return;
+
+        Health = Math.Min(MaxHealth, Health + amount);
     }
 
     public void AddExperience(float amount)

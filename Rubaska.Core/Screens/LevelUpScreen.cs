@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using Rubaska.Core;
 using Rubaska.Core.Config;
 using Rubaska.Core.Inputs;
 using Rubaska.Core.Localization;
@@ -10,42 +12,43 @@ namespace Rubaska.Screens;
 
 /// <summary>
 /// Shown when the player levels up: the game is paused while a row of
-/// randomly picked upgrade cards is displayed. Upgrades are stubs for now —
-/// picking a card only closes the screen.
+/// upgrade cards picked by the <see cref="UpgradeManager"/> is displayed.
+/// Picking a card applies the upgrade and closes the screen.
 /// </summary>
 class LevelUpScreen : GameScreen
 {
     private const int CardWidth = 170;
-    private const int CardHeight = 200;
+    private const int CardHeight = 230;
     private const int CardSpacing = 24;
     private const int CardBorder = 2;
+    private const int CardTextPadding = 12;
     private const int ScreenMargin = 24;
 
     private static readonly Color CardFrameColor = new Color(255, 255, 255, 160);
     private static readonly Color CardBackgroundColor = new Color(10, 14, 28, 220);
 
-    private static readonly string[] UpgradePool =
+    private static readonly Dictionary<UpgradeTarget, Color> TargetColors = new Dictionary<UpgradeTarget, Color>
     {
-        "+10% Damage",
-        "+10% Attack Speed",
-        "+15% Effect Area",
-        "+1 Max Health",
-        "+10% Move Speed",
-        "-10% Cooldown",
+        { UpgradeTarget.Player, new Color(120, 220, 120) },
+        { UpgradeTarget.Weapon, new Color(255, 200, 90) },
+        { UpgradeTarget.Projectile, new Color(110, 200, 255) },
+        { UpgradeTarget.Enemy, new Color(255, 110, 110) },
+        { UpgradeTarget.Arena, new Color(190, 140, 255) },
     };
 
-    private static readonly Random random = new Random();
-
-    private readonly string[] offeredUpgrades;
+    private readonly UpgradeManager upgrades;
+    private readonly UpgradeDefinition[] offeredUpgrades;
 
     private Texture2D blankTexture;
 
-    public LevelUpScreen()
+    public LevelUpScreen(UpgradeManager upgrades)
     {
+        this.upgrades = upgrades;
+
         TransitionOnTime = TimeSpan.FromSeconds(0.25);
         TransitionOffTime = TimeSpan.FromSeconds(0.15);
 
-        offeredUpgrades = PickUpgrades(GameConfig.Experience.CardCount);
+        offeredUpgrades = upgrades.GetChoices(GameConfig.Experience.CardCount);
     }
 
     public override void LoadContent()
@@ -58,6 +61,12 @@ class LevelUpScreen : GameScreen
     public override void HandleInput(GameTime gameTime, InputState inputState)
     {
         base.HandleInput(gameTime, inputState);
+
+        if (offeredUpgrades.Length == 0)
+        {
+            ExitScreen();
+            return;
+        }
 
         for (int i = 0; i < offeredUpgrades.Length; i++)
         {
@@ -72,6 +81,7 @@ class LevelUpScreen : GameScreen
 
     private void SelectUpgrade(int index)
     {
+        upgrades.Apply(offeredUpgrades[index]);
         ExitScreen();
     }
 
@@ -83,8 +93,8 @@ class LevelUpScreen : GameScreen
 
         spriteBatch.Begin(SpriteSortMode.Deferred, null, null, null, null, null, ScreenManager.GlobalTransformation);
 
-        DrawCenteredText(spriteBatch, Resources.LevelUpTitle, 90f, Color.White);
-        DrawCenteredText(spriteBatch, Resources.ChooseUpgrade, 130f, Color.LightGray);
+        DrawCenteredText(spriteBatch, Resources.LevelUpTitle, 60f, Color.White);
+        DrawCenteredText(spriteBatch, Resources.ChooseUpgrade, 100f, Color.LightGray);
 
         for (int i = 0; i < offeredUpgrades.Length; i++)
             DrawCard(spriteBatch, i);
@@ -96,6 +106,7 @@ class LevelUpScreen : GameScreen
 
     private void DrawCard(SpriteBatch spriteBatch, int index)
     {
+        UpgradeDefinition upgrade = offeredUpgrades[index];
         Rectangle bounds = GetCardBounds(index);
         float alpha = TransitionAlpha;
 
@@ -105,16 +116,69 @@ class LevelUpScreen : GameScreen
             bounds.Width - CardBorder * 2, bounds.Height - CardBorder * 2);
         spriteBatch.Draw(blankTexture, inner, CardBackgroundColor * alpha);
 
-        string number = (index + 1).ToString();
-        DrawCenteredText(spriteBatch, number, bounds.Top + 20f, Color.White);
+        Rectangle targetStrip = new Rectangle(inner.X, inner.Y, inner.Width, 4);
+        spriteBatch.Draw(blankTexture, targetStrip, TargetColors[upgrade.Target] * alpha);
 
-        Vector2 nameSize = ScreenManager.Font.MeasureString(offeredUpgrades[index]);
-        DrawCenteredText(spriteBatch, offeredUpgrades[index],
-            bounds.Center.Y - nameSize.Y / 2f, Color.White);
+        int owned = upgrades.GetStackCount(upgrade.Id);
+        if (owned > 0)
+        {
+            string stackText = "x" + (owned + 1);
+            Vector2 stackSize = ScreenManager.Font.MeasureString(stackText);
+            spriteBatch.DrawString(ScreenManager.Font, stackText,
+                new Vector2(bounds.Right - stackSize.X - 8, bounds.Top + 8), Color.Gray * alpha);
+        }
+
+        string number = (index + 1).ToString();
+        DrawCenteredText(spriteBatch, number, bounds.Top + 16f, Color.White);
+
+        float y = bounds.Top + 48f;
+        y = DrawWrappedText(spriteBatch, upgrade.Name, bounds, y, Color.White);
+
+        DrawWrappedText(spriteBatch, upgrade.Description, bounds, y + 10f, Color.LightGray);
 
         string hint = "[" + number + "]";
         Vector2 hintSize = ScreenManager.Font.MeasureString(hint);
         DrawCenteredText(spriteBatch, hint, bounds.Bottom - hintSize.Y - 14f, Color.Gray);
+    }
+
+    private float DrawWrappedText(SpriteBatch spriteBatch, string text, Rectangle bounds, float y, Color color)
+    {
+        float maxWidth = bounds.Width - CardTextPadding * 2;
+
+        foreach (string line in WrapText(text, maxWidth))
+        {
+            Vector2 size = ScreenManager.Font.MeasureString(line);
+            Vector2 position = new Vector2(bounds.X + (bounds.Width - size.X) / 2f, y);
+            spriteBatch.DrawString(ScreenManager.Font, line, position, color * TransitionAlpha);
+            y += size.Y;
+        }
+
+        return y;
+    }
+
+    private List<string> WrapText(string text, float maxWidth)
+    {
+        List<string> lines = new List<string>();
+        string current = "";
+
+        foreach (string word in text.Split(' '))
+        {
+            string candidate = current.Length == 0 ? word : current + " " + word;
+            if (current.Length == 0 || ScreenManager.Font.MeasureString(candidate).X <= maxWidth)
+            {
+                current = candidate;
+            }
+            else
+            {
+                lines.Add(current);
+                current = word;
+            }
+        }
+
+        if (current.Length > 0)
+            lines.Add(current);
+
+        return lines;
     }
 
     private void DrawCenteredText(SpriteBatch spriteBatch, string text, float y, Color color)
@@ -137,19 +201,5 @@ class LevelUpScreen : GameScreen
         int y = (int)(ScreenManager.BaseScreenSize.Y * 0.42f);
 
         return new Rectangle(startX + index * (cardWidth + CardSpacing), y, cardWidth, CardHeight);
-    }
-
-    private static string[] PickUpgrades(int count)
-    {
-        string[] pool = (string[])UpgradePool.Clone();
-        for (int i = pool.Length - 1; i > 0; i--)
-        {
-            int j = random.Next(i + 1);
-            (pool[i], pool[j]) = (pool[j], pool[i]);
-        }
-
-        string[] result = new string[Math.Min(count, pool.Length)];
-        Array.Copy(pool, result, result.Length);
-        return result;
     }
 }
