@@ -264,4 +264,37 @@
   <data name="ChooseUpgrade" xml:space="preserve">
     <value>Choose an upgrade</value>
   </data>
+  <data name="SelectCharacter" xml:space="preserve">
+    <value>Select Character</value>
+  </data>
+  <data name="SelectMission" xml:space="preserve">
+    <value>Select Mission</value>
+  </data>
+  <data name="Weapon" xml:space="preserve">
+    <value>Weapon</value>
+  </data>
+  <data name="Speed" xml:space="preserve">
+    <value>Speed</value>
+  </data>
+  <data name="Health" xml:space="preserve">
+    <value>Health</value>
+  </data>
+  <data name="Damage" xml:space="preserve">
+    <value>Damage</value>
+  </data>
+  <data name="Cooldown" xml:space="preserve">
+    <value>Cooldown</value>
+  </data>
+  <data name="Area" xml:space="preserve">
+    <value>Area</value>
+  </data>
+  <data name="MoveSpeed" xml:space="preserve">
+    <value>Move Speed</value>
+  </data>
+  <data name="Projectiles" xml:space="preserve">
+    <value>Projectiles</value>
+  </data>
+  <data name="ProjectileSpeed" xml:space="preserve">
+    <value>Projectile Speed</value>
+  </data>
 </root>

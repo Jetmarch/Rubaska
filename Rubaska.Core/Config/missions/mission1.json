@@ -1,0 +1,6 @@
+{
+  // Mission. Key = file name. Currently a display-only placeholder:
+  // gameplay parameters will be added as the mission system grows.
+  "name": "Mission 1",
+  "description": "Survive the arena. Placeholder mission."
+}

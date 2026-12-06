@@ -16,6 +16,7 @@ namespace Rubaska.Core.Config;
 static class GameConfig
 {
     public const string DefaultEnemyType = "monsterA";
+    public const string DefaultCharacterType = "rubaska";
 
     private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
     {
@@ -28,12 +29,16 @@ static class GameConfig
     private static readonly Dictionary<string, EnemyConfig> enemies = new Dictionary<string, EnemyConfig>();
     private static readonly Dictionary<string, WeaponConfig> weapons = new Dictionary<string, WeaponConfig>();
     private static readonly Dictionary<string, UpgradeDefinition> upgrades = new Dictionary<string, UpgradeDefinition>();
+    private static readonly Dictionary<string, CharacterConfig> characters = new Dictionary<string, CharacterConfig>();
+    private static readonly Dictionary<string, MissionConfig> missions = new Dictionary<string, MissionConfig>();
 
     public static PlayerConfig Player { get; } = new PlayerConfig();
     public static ExperienceConfig Experience { get; } = new ExperienceConfig();
     public static IReadOnlyDictionary<string, EnemyConfig> Enemies => enemies;
     public static IReadOnlyDictionary<string, WeaponConfig> Weapons => weapons;
     public static IReadOnlyDictionary<string, UpgradeDefinition> Upgrades => upgrades;
+    public static IReadOnlyDictionary<string, CharacterConfig> Characters => characters;
+    public static IReadOnlyDictionary<string, MissionConfig> Missions => missions;
 
     private static string ConfigDirectory => Path.Combine(AppContext.BaseDirectory, "Config");
 
@@ -83,6 +88,42 @@ static class GameConfig
                     weapons[type] = loaded;
             }
         }
+
+        string charactersDirectory = Path.Combine(ConfigDirectory, "characters");
+        if (Directory.Exists(charactersDirectory))
+        {
+            foreach (string file in Directory.GetFiles(charactersDirectory, "*.json"))
+            {
+                string type = Path.GetFileNameWithoutExtension(file);
+                CharacterConfig loaded = LoadFile(file, new CharacterConfig());
+
+                if (characters.TryGetValue(type, out CharacterConfig existing))
+                    existing.CopyFrom(loaded);
+                else
+                    characters[type] = loaded;
+            }
+        }
+
+        if (!characters.ContainsKey(DefaultCharacterType))
+            characters.Add(DefaultCharacterType, new CharacterConfig());
+
+        string missionsDirectory = Path.Combine(ConfigDirectory, "missions");
+        if (Directory.Exists(missionsDirectory))
+        {
+            foreach (string file in Directory.GetFiles(missionsDirectory, "*.json"))
+            {
+                string id = Path.GetFileNameWithoutExtension(file);
+                MissionConfig loaded = LoadFile(file, new MissionConfig());
+
+                if (missions.TryGetValue(id, out MissionConfig existing))
+                    existing.CopyFrom(loaded);
+                else
+                    missions[id] = loaded;
+            }
+        }
+
+        if (missions.Count == 0)
+            missions.Add("mission1", new MissionConfig { Name = "Mission 1" });
     }
 
     public static EnemyConfig GetEnemy(string type)
@@ -96,6 +137,22 @@ static class GameConfig
     public static WeaponConfig GetWeapon(string type)
     {
         if (type != null && weapons.TryGetValue(type, out WeaponConfig config))
+            return config;
+
+        return null;
+    }
+
+    public static CharacterConfig GetCharacter(string type)
+    {
+        if (type != null && characters.TryGetValue(type, out CharacterConfig config))
+            return config;
+
+        return characters[DefaultCharacterType];
+    }
+
+    public static MissionConfig GetMission(string id)
+    {
+        if (id != null && missions.TryGetValue(id, out MissionConfig config))
             return config;
 
         return null;

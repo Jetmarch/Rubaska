@@ -1,4 +1,3 @@
-using System;
 using Rubaska.Core.Localization;
 using Rubaska.Core.Settings;
 using Microsoft.Xna.Framework;
@@ -57,12 +56,7 @@ class MainMenuScreen : MenuScreen
 
     void PlayMenuEntrySelected(object sender, PlayerIndexEventArgs e)
     {
-        var toastMessageBox = new MessageBoxScreen(Resources.LetsGo, false, new TimeSpan(0, 0, 1), true);
-        toastMessageBox.Accepted += (s, args) =>
-        {
-            LoadingScreen.Load(ScreenManager, true, e.PlayerIndex, new GameplayScreen());
-        };
-        ScreenManager.AddScreen(toastMessageBox, e.PlayerIndex);
+        ScreenManager.AddScreen(new CharacterSelectScreen(), e.PlayerIndex);
     }
 
     void SettingsMenuEntrySelected(object sender, PlayerIndexEventArgs e)

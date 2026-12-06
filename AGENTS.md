@@ -30,7 +30,8 @@ Guidelines for AI agents working in this repository.
 - Assets live in `Rubaska.Core/Content/` and are built via `Rubaska.mgcb`
 - Do not hand-edit generated content build outputs; add new assets through the `.mgcb` file
 - Never commit or modify binary build artifacts under `bin/` and `obj/`
-- Balance configs (player/enemy/weapon parameters and the upgrade pool) are plain JSON in `Rubaska.Core/Config/` (`player.json`, `enemies/<type>.json`, `weapons/<type>.json`, `upgrades.json`), copied to output via the csproj, not through `.mgcb`; loaded by `GameConfig` at startup and reloaded in-game with R
+- Balance configs (player/enemy/weapon/character/mission parameters and the upgrade pool) are plain JSON in `Rubaska.Core/Config/` (`player.json`, `enemies/<type>.json`, `weapons/<type>.json`, `characters/<type>.json`, `missions/<id>.json`, `upgrades.json`), copied to output via the csproj, not through `.mgcb`; loaded by `GameConfig` at startup and reloaded in-game with R
+- Play flow: main menu → `CharacterSelectScreen` (characters from `Config/characters/`) → `MissionSelectScreen` (missions from `Config/missions/`, currently display-only placeholders) → `GameplayScreen(characterType, missionId)`
 
 ## Scope and safety
 

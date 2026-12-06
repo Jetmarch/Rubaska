@@ -497,5 +497,104 @@ namespace Rubaska.Core.Localization {
                 return ResourceManager.GetString("ChooseUpgrade", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Select Character.
+        /// </summary>
+        internal static string SelectCharacter {
+            get {
+                return ResourceManager.GetString("SelectCharacter", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Select Mission.
+        /// </summary>
+        internal static string SelectMission {
+            get {
+                return ResourceManager.GetString("SelectMission", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Weapon.
+        /// </summary>
+        internal static string Weapon {
+            get {
+                return ResourceManager.GetString("Weapon", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Speed.
+        /// </summary>
+        internal static string Speed {
+            get {
+                return ResourceManager.GetString("Speed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Health.
+        /// </summary>
+        internal static string Health {
+            get {
+                return ResourceManager.GetString("Health", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Damage.
+        /// </summary>
+        internal static string Damage {
+            get {
+                return ResourceManager.GetString("Damage", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Cooldown.
+        /// </summary>
+        internal static string Cooldown {
+            get {
+                return ResourceManager.GetString("Cooldown", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Area.
+        /// </summary>
+        internal static string Area {
+            get {
+                return ResourceManager.GetString("Area", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Move Speed.
+        /// </summary>
+        internal static string MoveSpeed {
+            get {
+                return ResourceManager.GetString("MoveSpeed", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Projectiles.
+        /// </summary>
+        internal static string Projectiles {
+            get {
+                return ResourceManager.GetString("Projectiles", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Projectile Speed.
+        /// </summary>
+        internal static string ProjectileSpeed {
+            get {
+                return ResourceManager.GetString("ProjectileSpeed", resourceCulture);
+            }
+        }
     }
 }

@@ -12,6 +12,7 @@ namespace Rubaska.Core;
 class Player
 {
     private const float GamePadDeadZoneSquared = 0.25f;
+    private const string DefaultSpriteSet = "Sprites/Player";
 
     private readonly ContentManager content;
 
@@ -29,7 +30,7 @@ class Player
     public bool IsAlive => isAlive;
 
     public float Health { get; private set; }
-    public float MaxHealth => GameConfig.Player.MaxHealth + Stats.MaxHealthBonus;
+    public float MaxHealth => (Character.MaxHealth ?? GameConfig.Player.MaxHealth) + Stats.MaxHealthBonus;
 
     public int Level { get; private set; } = 1;
     public float Experience { get; private set; }
@@ -45,6 +46,8 @@ class Player
     public Vector2 Velocity { get; private set; }
 
     public PlayerStats Stats { get; } = new PlayerStats();
+
+    public CharacterConfig Character { get; }
 
     private Vector2 movement;
 
@@ -70,9 +73,10 @@ class Player
         Color.Yellow,
     };
 
-    public Player(ContentManager content, Vector2 position)
+    public Player(ContentManager content, Vector2 position, CharacterConfig character)
     {
         this.content = content;
+        Character = character;
 
         LoadContent();
 
@@ -81,9 +85,16 @@ class Player
 
     private void LoadContent()
     {
-        idleAnimation = new Animation(content.Load<Texture2D>("Sprites/Player/Idle"), 0.6f, true);
-        runAnimation = new Animation(content.Load<Texture2D>("Sprites/Player/Run"), 0.1f, true);
-        dieAnimation = new Animation(content.Load<Texture2D>("Sprites/Player/Die"), 0.1f, false);
+        string spriteSet = Character.SpriteSet ?? DefaultSpriteSet;
+        try
+        {
+            LoadAnimations(spriteSet);
+        }
+        catch (ContentLoadException) when (spriteSet != DefaultSpriteSet)
+        {
+            Console.WriteLine($"Sprite set '{spriteSet}' not found, falling back to '{DefaultSpriteSet}'.");
+            LoadAnimations(DefaultSpriteSet);
+        }
 
         int width = (int)(idleAnimation.FrameWidth * 0.4);
         int left = (idleAnimation.FrameWidth - width) / 2;
@@ -95,10 +106,18 @@ class Player
         powerUpSound = content.Load<SoundEffect>("Sounds/PlayerPowerUp");
     }
 
+    private void LoadAnimations(string spriteSet)
+    {
+        idleAnimation = new Animation(content.Load<Texture2D>($"{spriteSet}/Idle"), 0.6f, true);
+        runAnimation = new Animation(content.Load<Texture2D>($"{spriteSet}/Run"), 0.1f, true);
+        dieAnimation = new Animation(content.Load<Texture2D>($"{spriteSet}/Die"), 0.1f, false);
+    }
+
     public void Reset(Vector2 position)
     {
         Position = position;
         Velocity = Vector2.Zero;
+        Stats.CopyFrom(Character.Stats);
         Health = MaxHealth;
         Level = 1;
         Experience = 0f;
@@ -148,7 +167,7 @@ class Player
         if (direction.LengthSquared() > 1.0f)
             direction.Normalize();
 
-        Velocity = direction * GameConfig.Player.Speed * Stats.MoveSpeedMultiplier;
+        Velocity = direction * (Character.Speed ?? GameConfig.Player.Speed) * Stats.MoveSpeedMultiplier;
         Position += Velocity * elapsed;
 
         if (IsPoweredUp)

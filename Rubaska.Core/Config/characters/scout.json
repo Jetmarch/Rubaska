@@ -1,0 +1,9 @@
+{
+  "name": "Scout",
+  "description": "Fast but fragile. Starts with Orbitals and moves 15% quicker.",
+  "startingWeapon": "orbitals",
+  "maxHealth": 3,
+  "stats": {
+    "moveSpeedMultiplier": 1.15
+  }
+}

@@ -16,4 +16,15 @@ class PlayerStats
 
     public int ProjectileCountBonus { get; set; }
     public float ProjectileSpeedMultiplier { get; set; } = 1f;
+
+    public void CopyFrom(PlayerStats other)
+    {
+        DamageMultiplier = other.DamageMultiplier;
+        CooldownMultiplier = other.CooldownMultiplier;
+        AreaMultiplier = other.AreaMultiplier;
+        MoveSpeedMultiplier = other.MoveSpeedMultiplier;
+        MaxHealthBonus = other.MaxHealthBonus;
+        ProjectileCountBonus = other.ProjectileCountBonus;
+        ProjectileSpeedMultiplier = other.ProjectileSpeedMultiplier;
+    }
 }

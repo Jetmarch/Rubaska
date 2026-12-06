@@ -1,5 +1,6 @@
 using System;
 using Rubaska.Core;
+using Rubaska.Core.Config;
 using Rubaska.Core.Inputs;
 using Rubaska.Core.Localization;
 using Rubaska.Core.Scene;
@@ -33,8 +34,14 @@ partial class GameplayScreen : GameScreen
 
     private int pendingLevelUps;
 
-    public GameplayScreen()
+    private readonly string characterType;
+    private readonly string missionId;
+
+    public GameplayScreen(string characterType, string missionId)
     {
+        this.characterType = characterType;
+        this.missionId = missionId;
+
         TransitionOnTime = TimeSpan.FromSeconds(1.5);
         TransitionOffTime = TimeSpan.FromSeconds(0.5);
     }
@@ -52,7 +59,8 @@ partial class GameplayScreen : GameScreen
         MediaPlayer.Play(content.Load<Song>("Sounds/Music"));
 
         arenaScene = new ArenaScene();
-        arenaScene.LoadContent(content, ScreenManager.GraphicsDevice, ScreenManager.BaseScreenSize);
+        arenaScene.LoadContent(content, ScreenManager.GraphicsDevice, ScreenManager.BaseScreenSize,
+            GameConfig.GetCharacter(characterType), GameConfig.GetMission(missionId));
 
         hud = new Hud(arenaScene.Player, ScreenManager.Font,
             content.Load<Texture2D>("Sprites/blank"), ScreenManager.BaseScreenSize);

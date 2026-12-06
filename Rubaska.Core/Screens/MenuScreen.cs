@@ -35,6 +35,14 @@ abstract class MenuScreen : GameScreen
     }
 
     /// <summary>
+    /// Gets the index of the currently selected menu entry.
+    /// </summary>
+    protected int SelectedEntry
+    {
+        get { return selectedEntry; }
+    }
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="MenuScreen"/> class.
     /// </summary>
     /// <param name="menuTitle">The title of the menu screen.</param>
@@ -293,6 +301,38 @@ abstract class MenuScreen : GameScreen
 
         spriteBatch.DrawString(font, menuTitle, titlePosition, titleColor, 0,
                                titleOrigin, titleScale, SpriteEffects.None, 0);
+
+        spriteBatch.End();
+    }
+
+    /// <summary>
+    /// Draws additional info lines centered below the menu entries, e.g.
+    /// details of the currently selected entry. Call after base.Draw so the
+    /// entry positions are up to date.
+    /// </summary>
+    /// <param name="lines">The text lines to draw.</param>
+    protected void DrawEntryDetails(IReadOnlyList<string> lines)
+    {
+        if (lines.Count == 0)
+            return;
+
+        SpriteBatch spriteBatch = ScreenManager.SpriteBatch;
+        SpriteFont font = ScreenManager.Font;
+
+        MenuEntry lastEntry = menuEntries[menuEntries.Count - 1];
+        float y = lastEntry.Position.Y + lastEntry.GetHeight(this) + 24f;
+
+        spriteBatch.Begin(SpriteSortMode.Deferred, null, null, null, null, null, ScreenManager.GlobalTransformation);
+
+        foreach (string line in lines)
+        {
+            Vector2 size = font.MeasureString(line);
+            Vector2 position = new Vector2((ScreenManager.BaseScreenSize.X - size.X) / 2f, y);
+
+            spriteBatch.DrawString(font, line, position, Color.White * TransitionAlpha);
+
+            y += font.LineSpacing;
+        }
 
         spriteBatch.End();
     }

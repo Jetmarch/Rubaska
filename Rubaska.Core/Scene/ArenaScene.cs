@@ -13,7 +13,7 @@ namespace Rubaska.Core.Scene;
 
 class ArenaScene
 {
-    private const string StartingWeapon = "magicMissile";
+    private const string DefaultStartingWeapon = "magicMissile";
 
     private ContentManager _content;
     private Camera2D _camera;
@@ -37,21 +37,23 @@ class ArenaScene
 
     public Player Player => _player;
     public UpgradeManager Upgrades => _upgrades;
+    public MissionConfig Mission { get; private set; }
 
-    public void LoadContent(ContentManager content, GraphicsDevice graphicsDevice, Vector2 viewSize)
+    public void LoadContent(ContentManager content, GraphicsDevice graphicsDevice, Vector2 viewSize, CharacterConfig character, MissionConfig mission)
     {
         _content = content;
+        Mission = mission;
         _blankTexture = content.Load<Texture2D>("Sprites/blank");
 
         var viewport = new Viewport(0, 0, (int)viewSize.X, (int)viewSize.Y);
 
         Vector2 center = new Vector2(ArenaConstants.WorldWidth / 2f, ArenaConstants.WorldHeight / 2f);
 
-        _player = new Player(content, center);
+        _player = new Player(content, center, character);
 
         _weaponSystem = new WeaponSystem(_player);
         _weaponSystem.LoadContent(graphicsDevice);
-        _weaponSystem.AddWeapon(StartingWeapon);
+        _weaponSystem.AddWeapon(character.StartingWeapon ?? DefaultStartingWeapon);
 
         _upgrades = new UpgradeManager(_player, _weaponSystem);
         _upgrades.WorldSizeChanged += OnWorldSizeChanged;
