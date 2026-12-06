@@ -15,16 +15,16 @@ class WeaponContext
     public IReadOnlyList<Enemy> Enemies { get; set; }
     public WorldGrid Grid { get; set; }
     public Random Random { get; set; }
-    public List<Projectile> Projectiles { get; set; }
+    public List<PlayerProjectile> Projectiles { get; set; }
     public List<DamageZone> Zones { get; set; }
     public List<Enemy> QueryBuffer { get; set; }
-    public ObjectPool<Projectile> ProjectilePool { get; set; }
+    public ObjectPool<PlayerProjectile> ProjectilePool { get; set; }
     public ObjectPool<DamageZone> ZonePool { get; set; }
 
-    public Projectile SpawnProjectile(Vector2 position, Vector2 direction, float speed,
+    public PlayerProjectile SpawnProjectile(Vector2 position, Vector2 direction, float speed,
         float damage, float radius, float lifetime, int pierce, Color color)
     {
-        Projectile projectile = ProjectilePool.Get();
+        PlayerProjectile projectile = ProjectilePool.Get();
         projectile.Reset(position, direction, speed, damage, radius, lifetime, pierce, color);
         Projectiles.Add(projectile);
 

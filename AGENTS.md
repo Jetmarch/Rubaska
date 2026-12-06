@@ -58,7 +58,7 @@ Guidelines for AI agents working in this repository.
 
 ## Weapons
 
-- `WeaponSystem` owns the player's weapons plus pooled projectiles and damage zones, and resolves hits (grid broad-phase, then circle-vs-bounds via `Enemy.IntersectsCircle`)
+- `WeaponSystem` owns the player's weapons plus pooled player projectiles (`PlayerProjectile`) and damage zones, and resolves hits (grid broad-phase, then circle-vs-bounds via `Enemy.IntersectsCircle`)
 - The concrete class is picked by `"behavior"` in `weapons/<type>.json` through `WeaponFactory`: `projectile`, `aura`, `groundZone`, `orbital`; unknown keys fall back to `projectile`
 - `"targeting"` modes for projectile/groundZone: `nearest`, `random`, `randomDirection`, `playerDirection`, `playerPosition`
 - Base `Weapon` is a cooldown timer calling `Fire`; persistent weapons (aura, orbitals) override `Update` entirely. Each weapon instance carries `WeaponStats` for per-weapon upgrade modifiers; global modifiers live in `Player.Stats` (`PlayerStats`, additive multipliers starting at 1)
@@ -77,6 +77,7 @@ Guidelines for AI agents working in this repository.
 - `Camera2D`: lerped follow with velocity lookahead (`CameraConstants.LookaheadTime`), clamped to world bounds, decaying shake impulses; `CameraShakeOnPlayerDamageController` shakes on player damage and forwards the death event
 - `Hud` draws the health bar, XP bar and empty ability slots from `HudConstants` using the shared `Sprites/blank` texture
 - `ObjectPool<T>`: stack-based, optionally prewarmed, not thread-safe; used for enemies, projectiles, damage zones and orbs. The pool never resets items — callers initialize right after `Get()` (usually via `Reset`)
+- `PlayerProjectile` (Weapons) and `EnemyProjectile` (Enemies) share the abstract `Projectile` base (`Game/Projectile.cs`): movement, lifetime and drawing live there, faction hit logic stays in the derived classes, and each faction keeps its own pool and collision path. Circle-vs-rectangle tests go through the shared `Collision2D` helper (`Enemy.IntersectsCircle`, both projectile factions)
 - `Animation`/`AnimationPlayer` drive flipbook sprite strips (Idle/Run/Die per sprite folder); player and enemies derive their `BoundingRectangle` from the frame size
 
 ## Screens and input

@@ -75,14 +75,7 @@ class Enemy
 
     public bool IntersectsCircle(Vector2 center, float radius)
     {
-        Rectangle bounds = BoundingRectangle;
-
-        float closestX = MathHelper.Clamp(center.X, bounds.Left, bounds.Right);
-        float closestY = MathHelper.Clamp(center.Y, bounds.Top, bounds.Bottom);
-        float dx = center.X - closestX;
-        float dy = center.Y - closestY;
-
-        return dx * dx + dy * dy <= radius * radius;
+        return Collision2D.IntersectsCircle(BoundingRectangle, center, radius);
     }
 
     public Enemy(ContentManager content)

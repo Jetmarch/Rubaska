@@ -17,9 +17,9 @@ class WeaponSystem
     private readonly WeaponContext context;
 
     private readonly List<Weapon> weapons = new List<Weapon>();
-    private readonly List<Projectile> projectiles = new List<Projectile>();
+    private readonly List<PlayerProjectile> projectiles = new List<PlayerProjectile>();
     private readonly List<DamageZone> zones = new List<DamageZone>();
-    private readonly ObjectPool<Projectile> projectilePool;
+    private readonly ObjectPool<PlayerProjectile> projectilePool;
     private readonly ObjectPool<DamageZone> zonePool;
 
     private Texture2D circleTexture;
@@ -29,7 +29,7 @@ class WeaponSystem
     {
         this.player = player;
 
-        projectilePool = new ObjectPool<Projectile>(() => new Projectile(), prewarmCount: 32);
+        projectilePool = new ObjectPool<PlayerProjectile>(() => new PlayerProjectile(), prewarmCount: 32);
         zonePool = new ObjectPool<DamageZone>(() => new DamageZone(), prewarmCount: 8);
 
         context = new WeaponContext
@@ -89,7 +89,7 @@ class WeaponSystem
 
     private void UpdateProjectiles(GameTime gameTime)
     {
-        foreach (Projectile projectile in projectiles)
+        foreach (PlayerProjectile projectile in projectiles)
         {
             projectile.Update(gameTime);
             if (!projectile.IsActive)
@@ -152,7 +152,7 @@ class WeaponSystem
         foreach (Weapon weapon in weapons)
             weapon.DrawOver(gameTime, spriteBatch, circleTexture);
 
-        foreach (Projectile projectile in projectiles)
-            projectile.Draw(spriteBatch, circleTexture);
+        foreach (PlayerProjectile projectile in projectiles)
+            projectile.Draw(spriteBatch, circleTexture, projectile.Color);
     }
 }
