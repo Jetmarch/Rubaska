@@ -4,6 +4,12 @@
   // Multiplicative effects add "value" to a multiplier starting at 1
   // (0.1 = +10%, -0.1 = -10%); flat effects (maxHealth, projectileCount)
   // add the raw value. Targets: player | arena | enemy | weapon | projectile.
+  // "effect" must match the key of a registered upgrade effect handler
+  // (UpgradeEffectsRegistry); unknown keys are ignored with a warning.
+  // "weapon" (optional): weapon type key. Weapon-specific effects are
+  // offered only while that weapon is owned and modify only that weapon;
+  // "grantWeapon" adds the weapon to the arsenal and is offered only
+  // while it is not owned.
 
   // Player
   "swiftBoots": {
@@ -83,5 +89,167 @@
     "target": "arena",
     "effect": "worldSize",
     "value": 0.10
+  },
+
+  // New weapons (offered only while not owned)
+  "grantAura": {
+    "name": "New Weapon",
+    "description": "Adds a new weapon to your arsenal",
+    "target": "weapon",
+    "effect": "grantWeapon",
+    "weapon": "aura",
+    "weight": 1.5
+  },
+  "grantOrbitals": {
+    "name": "New Weapon",
+    "description": "Adds a new weapon to your arsenal",
+    "target": "weapon",
+    "effect": "grantWeapon",
+    "weapon": "orbitals",
+    "weight": 1.5
+  },
+  "grantFireZone": {
+    "name": "New Weapon",
+    "description": "Adds a new weapon to your arsenal",
+    "target": "weapon",
+    "effect": "grantWeapon",
+    "weapon": "fireZone",
+    "weight": 1.5
+  },
+
+  // Magic Missile (offered only while owned)
+  "mmDamage": {
+    "name": "Focused Missiles",
+    "description": "+20% damage",
+    "target": "weapon",
+    "effect": "weaponDamage",
+    "weapon": "magicMissile",
+    "value": 0.20
+  },
+  "mmRapid": {
+    "name": "Rapid Missiles",
+    "description": "-15% cooldown",
+    "target": "weapon",
+    "effect": "weaponCooldown",
+    "weapon": "magicMissile",
+    "value": -0.15
+  },
+  "mmSize": {
+    "name": "Greater Missiles",
+    "description": "+15% projectile size",
+    "target": "weapon",
+    "effect": "weaponArea",
+    "weapon": "magicMissile",
+    "value": 0.15
+  },
+  "mmSplit": {
+    "name": "Split Missile",
+    "description": "+1 projectile",
+    "target": "weapon",
+    "effect": "weaponProjectiles",
+    "weapon": "magicMissile",
+    "value": 1
+  },
+  "mmPierce": {
+    "name": "Piercing Missiles",
+    "description": "Pierces +1 enemy",
+    "target": "weapon",
+    "effect": "weaponPierce",
+    "weapon": "magicMissile",
+    "value": 1
+  },
+
+  // Aura (offered only while owned)
+  "auraDamage": {
+    "name": "Intensified Aura",
+    "description": "+20% damage",
+    "target": "weapon",
+    "effect": "weaponDamage",
+    "weapon": "aura",
+    "value": 0.20
+  },
+  "auraTick": {
+    "name": "Accelerated Aura",
+    "description": "-15% tick interval",
+    "target": "weapon",
+    "effect": "weaponCooldown",
+    "weapon": "aura",
+    "value": -0.15
+  },
+  "auraRadius": {
+    "name": "Widened Aura",
+    "description": "+15% radius",
+    "target": "weapon",
+    "effect": "weaponArea",
+    "weapon": "aura",
+    "value": 0.15
+  },
+
+  // Orbitals (offered only while owned)
+  "orbDamage": {
+    "name": "Heavy Orbs",
+    "description": "+20% damage",
+    "target": "weapon",
+    "effect": "weaponDamage",
+    "weapon": "orbitals",
+    "value": 0.20
+  },
+  "orbCount": {
+    "name": "Extra Orb",
+    "description": "+1 orbital",
+    "target": "weapon",
+    "effect": "weaponOrbitals",
+    "weapon": "orbitals",
+    "value": 1
+  },
+  "orbHit": {
+    "name": "Relentless Orbs",
+    "description": "-15% re-hit delay",
+    "target": "weapon",
+    "effect": "weaponCooldown",
+    "weapon": "orbitals",
+    "value": -0.15
+  },
+  "orbReach": {
+    "name": "Extended Orbit",
+    "description": "+15% orbit distance",
+    "target": "weapon",
+    "effect": "weaponArea",
+    "weapon": "orbitals",
+    "value": 0.15
+  },
+
+  // Fire Zone (offered only while owned)
+  "fzDamage": {
+    "name": "Hotter Flames",
+    "description": "+20% damage",
+    "target": "weapon",
+    "effect": "weaponDamage",
+    "weapon": "fireZone",
+    "value": 0.20
+  },
+  "fzDuration": {
+    "name": "Lingering Flames",
+    "description": "+25% duration",
+    "target": "weapon",
+    "effect": "weaponDuration",
+    "weapon": "fireZone",
+    "value": 0.25
+  },
+  "fzRadius": {
+    "name": "Wider Flames",
+    "description": "+15% radius",
+    "target": "weapon",
+    "effect": "weaponArea",
+    "weapon": "fireZone",
+    "value": 0.15
+  },
+  "fzCooldown": {
+    "name": "Frequent Flames",
+    "description": "-15% cooldown",
+    "target": "weapon",
+    "effect": "weaponCooldown",
+    "weapon": "fireZone",
+    "value": -0.15
   }
 }

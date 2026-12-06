@@ -13,7 +13,7 @@ class ProjectileWeapon : Weapon
     /// <summary>Fan angle per extra projectile when the config defines no spread of its own.</summary>
     private static readonly float DefaultSpreadPerExtraShot = MathHelper.ToRadians(8f);
 
-    public ProjectileWeapon(WeaponConfig config) : base(config)
+    public ProjectileWeapon(string type, WeaponConfig config) : base(type, config)
     {
     }
 
@@ -24,9 +24,9 @@ class ProjectileWeapon : Weapon
             return;
 
         PlayerStats stats = context.Player.Stats;
-        float damage = config.Damage * stats.DamageMultiplier;
+        float damage = config.Damage * stats.DamageMultiplier * Stats.DamageMultiplier;
 
-        int count = Math.Max(1, config.ProjectileCount + stats.ProjectileCountBonus);
+        int count = Math.Max(1, config.ProjectileCount + stats.ProjectileCountBonus + Stats.ProjectileCountBonus);
         float spread = config.Spread > 0f ? config.Spread : DefaultSpreadPerExtraShot * (count - 1);
 
         for (int i = 0; i < count; i++)
@@ -43,9 +43,9 @@ class ProjectileWeapon : Weapon
                 shotDirection,
                 config.ProjectileSpeed * stats.ProjectileSpeedMultiplier,
                 damage,
-                config.ProjectileRadius * stats.AreaMultiplier,
+                config.ProjectileRadius * stats.AreaMultiplier * Stats.AreaMultiplier,
                 config.ProjectileLifetime,
-                config.Pierce,
+                config.Pierce + Stats.PierceBonus,
                 config.TintColor);
         }
     }

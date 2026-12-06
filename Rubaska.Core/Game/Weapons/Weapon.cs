@@ -21,8 +21,15 @@ abstract class Weapon
 
     private float cooldownRemaining;
 
-    protected Weapon(WeaponConfig config)
+    /// <summary>Weapon type key from the config file name (e.g. "magicMissile").</summary>
+    public string Type { get; }
+
+    /// <summary>Per-instance modifiers stacked by weapon-specific upgrades.</summary>
+    public WeaponStats Stats { get; } = new WeaponStats();
+
+    protected Weapon(string type, WeaponConfig config)
     {
+        Type = type;
         this.config = config;
     }
 
@@ -34,7 +41,7 @@ abstract class Weapon
         if (cooldownRemaining > 0f)
             return;
 
-        cooldownRemaining = config.Cooldown * context.Player.Stats.CooldownMultiplier;
+        cooldownRemaining = config.Cooldown * context.Player.Stats.CooldownMultiplier * Stats.CooldownMultiplier;
         Fire(context);
     }
 

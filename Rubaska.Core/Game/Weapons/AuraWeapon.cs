@@ -6,8 +6,8 @@ namespace Rubaska.Core.Weapons;
 
 /// <summary>
 /// Persistent aura around the player that damages every enemy inside its
-/// radius on a fixed tick interval. The tick interval scales with the
-/// player's cooldown multiplier, the radius with the area multiplier.
+/// radius on a fixed tick interval. The tick interval and radius scale with
+/// the global and per-weapon cooldown/area multipliers.
 /// </summary>
 class AuraWeapon : Weapon
 {
@@ -19,7 +19,7 @@ class AuraWeapon : Weapon
     private Vector2 lastCenter;
     private float lastRadius;
 
-    public AuraWeapon(WeaponConfig config) : base(config)
+    public AuraWeapon(string type, WeaponConfig config) : base(type, config)
     {
     }
 
@@ -30,17 +30,17 @@ class AuraWeapon : Weapon
         tickRemaining -= elapsed;
         tickFlash += elapsed;
 
+        PlayerStats stats = context.Player.Stats;
         lastCenter = context.Player.Position;
-        lastRadius = config.Radius * context.Player.Stats.AreaMultiplier;
+        lastRadius = config.Radius * stats.AreaMultiplier * Stats.AreaMultiplier;
 
         if (tickRemaining > 0f)
             return;
 
-        PlayerStats stats = context.Player.Stats;
-        tickRemaining = config.TickInterval * stats.CooldownMultiplier;
+        tickRemaining = config.TickInterval * stats.CooldownMultiplier * Stats.CooldownMultiplier;
         tickFlash = 0f;
 
-        float damage = config.Damage * stats.DamageMultiplier;
+        float damage = config.Damage * stats.DamageMultiplier * Stats.DamageMultiplier;
 
         context.Grid.GetEnemiesNear(lastCenter, lastRadius + QueryPadding, context.QueryBuffer);
         foreach (Enemy enemy in context.QueryBuffer)

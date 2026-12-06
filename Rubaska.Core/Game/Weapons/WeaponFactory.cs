@@ -9,21 +9,21 @@ namespace Rubaska.Core.Weapons;
 /// </summary>
 static class WeaponFactory
 {
-    public static Weapon Create(WeaponConfig config)
+    public static Weapon Create(string type, WeaponConfig config)
     {
         switch (config.Behavior)
         {
             case "projectile":
-                return new ProjectileWeapon(config);
+                return new ProjectileWeapon(type, config);
             case "aura":
-                return new AuraWeapon(config);
+                return new AuraWeapon(type, config);
             case "groundZone":
-                return new GroundZoneWeapon(config);
+                return new GroundZoneWeapon(type, config);
             case "orbital":
-                return new OrbitalWeapon(config);
+                return new OrbitalWeapon(type, config);
             default:
                 Console.WriteLine($"Unknown weapon behavior '{config.Behavior}', falling back to projectile.");
-                return new ProjectileWeapon(config);
+                return new ProjectileWeapon(type, config);
         }
     }
 }

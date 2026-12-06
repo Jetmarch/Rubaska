@@ -13,6 +13,8 @@ namespace Rubaska.Core.Scene;
 
 class ArenaScene
 {
+    private const string StartingWeapon = "magicMissile";
+
     private ContentManager _content;
     private Camera2D _camera;
     private Texture2D _blankTexture;
@@ -47,7 +49,11 @@ class ArenaScene
 
         _player = new Player(content, center);
 
-        _upgrades = new UpgradeManager(_player);
+        _weaponSystem = new WeaponSystem(_player);
+        _weaponSystem.LoadContent(graphicsDevice);
+        _weaponSystem.AddWeapon(StartingWeapon);
+
+        _upgrades = new UpgradeManager(_player, _weaponSystem);
         _upgrades.WorldSizeChanged += OnWorldSizeChanged;
 
         _camera = new Camera2D(viewport, new Rectangle(0, 0, (int)_upgrades.WorldWidth, (int)_upgrades.WorldHeight));
@@ -74,13 +80,6 @@ class ArenaScene
 
         _grid = new WorldGrid((int)_upgrades.WorldWidth, (int)_upgrades.WorldHeight, ArenaConstants.PathGridCellSize);
         _flowField = new FlowField(_grid);
-
-        _weaponSystem = new WeaponSystem(_player);
-        _weaponSystem.LoadContent(graphicsDevice);
-        _weaponSystem.AddWeapon("magicMissile");
-        _weaponSystem.AddWeapon("aura");
-        _weaponSystem.AddWeapon("orbitals");
-        _weaponSystem.AddWeapon("fireZone");
 
         _experienceSystem = new ExperienceSystem();
         _experienceSystem.LoadContent(graphicsDevice);

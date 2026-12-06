@@ -19,8 +19,9 @@ class OrbitalWeapon : Weapon
     private float angle;
     private Vector2 lastCenter;
     private float lastDistance;
+    private int lastCount;
 
-    public OrbitalWeapon(WeaponConfig config) : base(config)
+    public OrbitalWeapon(string type, WeaponConfig config) : base(type, config)
     {
     }
 
@@ -32,12 +33,13 @@ class OrbitalWeapon : Weapon
 
         PlayerStats stats = context.Player.Stats;
         lastCenter = context.Player.Position;
-        lastDistance = config.OrbitDistance * stats.AreaMultiplier;
-        float damage = config.Damage * stats.DamageMultiplier;
+        lastDistance = config.OrbitDistance * stats.AreaMultiplier * Stats.AreaMultiplier;
+        lastCount = Math.Max(1, config.OrbitalCount + Stats.OrbitalCountBonus);
+        float damage = config.Damage * stats.DamageMultiplier * Stats.DamageMultiplier;
 
         UpdateHitCooldowns(elapsed);
 
-        for (int i = 0; i < config.OrbitalCount; i++)
+        for (int i = 0; i < lastCount; i++)
         {
             Vector2 orbitalPosition = GetOrbitalPosition(i);
 
@@ -50,7 +52,7 @@ class OrbitalWeapon : Weapon
                     continue;
 
                 enemy.TakeDamage(damage);
-                hitCooldowns[enemy] = config.OrbitalHitCooldown;
+                hitCooldowns[enemy] = config.OrbitalHitCooldown * Stats.CooldownMultiplier;
             }
         }
     }
@@ -72,7 +74,7 @@ class OrbitalWeapon : Weapon
 
     private Vector2 GetOrbitalPosition(int index)
     {
-        float orbitalAngle = angle + MathHelper.TwoPi * index / config.OrbitalCount;
+        float orbitalAngle = angle + MathHelper.TwoPi * index / lastCount;
         Vector2 offset = new Vector2(MathF.Cos(orbitalAngle), MathF.Sin(orbitalAngle));
 
         return lastCenter + offset * lastDistance;
@@ -86,7 +88,7 @@ class OrbitalWeapon : Weapon
         float scale = config.OrbitalSize * 2f / circleTexture.Width;
         Vector2 origin = new Vector2(circleTexture.Width / 2f);
 
-        for (int i = 0; i < config.OrbitalCount; i++)
+        for (int i = 0; i < lastCount; i++)
         {
             spriteBatch.Draw(circleTexture, GetOrbitalPosition(i), null, config.TintColor,
                 0f, origin, scale, SpriteEffects.None, 0f);

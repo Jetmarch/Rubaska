@@ -59,7 +59,17 @@ class WeaponSystem
             return;
         }
 
-        weapons.Add(WeaponFactory.Create(config));
+        weapons.Add(WeaponFactory.Create(type, config));
+    }
+
+    public bool HasWeapon(string type)
+    {
+        return weapons.Exists(weapon => weapon.Type == type);
+    }
+
+    public IReadOnlyList<Weapon> GetWeapons(string type)
+    {
+        return weapons.FindAll(weapon => weapon.Type == type);
     }
 
     public void Update(GameTime gameTime, IReadOnlyList<Enemy> enemies, WorldGrid grid)

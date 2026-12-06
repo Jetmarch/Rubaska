@@ -119,22 +119,31 @@ class LevelUpScreen : GameScreen
         Rectangle targetStrip = new Rectangle(inner.X, inner.Y, inner.Width, 4);
         spriteBatch.Draw(blankTexture, targetStrip, TargetColors[upgrade.Target] * alpha);
 
+        float y = bounds.Top + 12f;
+
+        if (upgrade.Weapon != null)
+        {
+            string weaponName = GameConfig.GetWeapon(upgrade.Weapon)?.Name ?? upgrade.Weapon;
+            y = DrawWrappedText(spriteBatch, weaponName, bounds, y, TargetColors[upgrade.Target]);
+        }
+
+        string number = (index + 1).ToString();
+        Vector2 numberSize = ScreenManager.Font.MeasureString(number);
+        DrawCenteredText(spriteBatch, number, y, Color.White);
+        y += numberSize.Y + 6f;
+
+        y = DrawWrappedText(spriteBatch, upgrade.Name, bounds, y, Color.White);
+
+        DrawWrappedText(spriteBatch, upgrade.Description, bounds, y + 8f, Color.LightGray);
+
         int owned = upgrades.GetStackCount(upgrade.Id);
         if (owned > 0)
         {
             string stackText = "x" + (owned + 1);
             Vector2 stackSize = ScreenManager.Font.MeasureString(stackText);
             spriteBatch.DrawString(ScreenManager.Font, stackText,
-                new Vector2(bounds.Right - stackSize.X - 8, bounds.Top + 8), Color.Gray * alpha);
+                new Vector2(bounds.Right - stackSize.X - 8, bounds.Bottom - stackSize.Y - 8), Color.Gray * alpha);
         }
-
-        string number = (index + 1).ToString();
-        DrawCenteredText(spriteBatch, number, bounds.Top + 16f, Color.White);
-
-        float y = bounds.Top + 48f;
-        y = DrawWrappedText(spriteBatch, upgrade.Name, bounds, y, Color.White);
-
-        DrawWrappedText(spriteBatch, upgrade.Description, bounds, y + 10f, Color.LightGray);
 
         string hint = "[" + number + "]";
         Vector2 hintSize = ScreenManager.Font.MeasureString(hint);

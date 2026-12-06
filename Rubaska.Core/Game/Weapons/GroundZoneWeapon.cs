@@ -9,7 +9,7 @@ namespace Rubaska.Core.Weapons;
 /// </summary>
 class GroundZoneWeapon : Weapon
 {
-    public GroundZoneWeapon(WeaponConfig config) : base(config)
+    public GroundZoneWeapon(string type, WeaponConfig config) : base(type, config)
     {
     }
 
@@ -19,10 +19,10 @@ class GroundZoneWeapon : Weapon
 
         context.SpawnZone(
             PickPosition(context),
-            config.Radius * stats.AreaMultiplier,
-            config.Damage * stats.DamageMultiplier,
+            config.Radius * stats.AreaMultiplier * Stats.AreaMultiplier,
+            config.Damage * stats.DamageMultiplier * Stats.DamageMultiplier,
             config.TickInterval,
-            config.Duration,
+            config.Duration * Stats.DurationMultiplier,
             config.TintColor);
     }
 
