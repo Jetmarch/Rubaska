@@ -1,6 +1,8 @@
 {
   // Enemy type settings. Angles are in degrees, times in seconds, distances in pixels.
   "spriteFolder": "Sprites/MonsterD",
+  "movement": "charge",
+  "attack": "contact",
   "maxHealth": 3,
   "speed": 180,
   "turnSpeedDegrees": 180,
@@ -10,5 +12,15 @@
   "separationRadius": 48,
   "separationSpeed": 120,
   "hitFlashTime": 0.15,
-  "xpReward": 1
+  "xpReward": 1,
+  // Bull charge: accelerates toward the player; past turnLockFraction of
+  // maxSpeed the heading locks and the enemy rushes for rushDuration,
+  // then stops to recover and starts a new cycle.
+  "charge": {
+    "acceleration": 300,
+    "maxSpeed": 560,
+    "rushDuration": 1.1,
+    "recoverDuration": 0.8,
+    "turnLockFraction": 0.5
+  }
 }

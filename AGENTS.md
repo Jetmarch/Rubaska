@@ -33,6 +33,67 @@ Guidelines for AI agents working in this repository.
 - Balance configs (player/enemy/weapon/character/mission parameters and the upgrade pool) are plain JSON in `Rubaska.Core/Config/` (`player.json`, `enemies/<type>.json`, `weapons/<type>.json`, `characters/<type>.json`, `missions/<id>.json`, `upgrades.json`), copied to output via the csproj, not through `.mgcb`; loaded by `GameConfig` at startup and reloaded in-game with R
 - Play flow: main menu → `CharacterSelectScreen` (characters from `Config/characters/`) → `MissionSelectScreen` (missions from `Config/missions/`, currently display-only placeholders) → `GameplayScreen(characterType, missionId)`
 
+## Enemy behaviors
+
+- `Enemy` composes a movement behavior and an attack behavior; both live in `Rubaska.Core/Game/Enemies/` (namespace `Rubaska.Core.Enemies`)
+- Behaviors are discovered by `EnemyBehaviorRegistry` via reflection (same pattern as upgrade effects) and matched by string key to the `"movement"` / `"attack"` fields of `enemies/<type>.json`; unknown keys fall back to `walk` / `contact`
+- Built-in movement keys: `walk`, `jump` (slime hops), `teleport` (blink on a cooldown, damage resets it), `charge` (accelerate → locked-heading rush → recover cycle)
+- Built-in attack keys: `contact` (melee cone), `projectile` (contact + fires `EnemyProjectile` at the player); ranged attacks extend `ContactAttack`, so every enemy keeps contact damage
+- Behavior parameters go into a JSON section named after the behavior key (e.g. `"jump": { "jumpSpeed": 420, ... }`); sections are captured via `[JsonExtensionData]` on `EnemyConfig` and deserialized by the behavior itself through `EnemyConfig.GetBehaviorParams<T>()`, so new behaviors add new sections without touching `EnemyConfig`
+- Unlike upgrade effects (stateless, shared), behavior instances are stateful and created per enemy spawn
+- The arena spawner picks enemy types by weighted random using `"spawnWeight"` (default 1) from each type's config; enemy projectiles are owned by `EnemyProjectileManager` in `ArenaScene`
+
+## Gameplay scene
+
+- `ArenaScene` (`Rubaska.Core/Scene/`) owns everything in a run: `Player`, `WeaponSystem`, `UpgradeManager`, the enemy list and its pool, `WorldGrid`/`FlowField`, `ExperienceSystem`, `EnemyProjectileManager`, `Camera2D` and `ArenaDebugOverlay`; `GameplayScreen` creates it and wires events (player death → game-over `MessageBoxScreen`, level-up → `LevelUpScreen`)
+- Update order is significant: player → spawner → `grid.Rebuild` → `flowField.Update` → enemies (each gets neighbors and a flow direction via `EnemyContext`) → weapons → enemy projectiles → orbs → position clamps → camera (always last)
+- The spawner adds timed batches on a ring around the player; world size, spawn interval/batch/cap and ring radius live in `ArenaConstants` (world defaults to 4000×4000 and can be resized by upgrades)
+- Arena debug hotkeys: R reloads the JSON configs in place (values are copied into existing instances, so live objects pick changes up), L toggles `ArenaDebugOverlay` (flow-field arrows, blocked/unreachable cells, enemy headings and attack cones)
+
+## Pathfinding and spatial queries
+
+- `WorldGrid` — fixed-cell grid over the world: walkable flags plus per-cell enemy buckets rebuilt every frame; `GetEnemiesNear(position, radius, results)` is the broad-phase for weapons, enemy separation and contact checks
+- `FlowField` — Dijkstra integration field flooded from the player's cell (cardinal cost 10, diagonal 14, no corner cutting); rebuilt only when the player changes cell; enemies steer with `GetDirection(position)`
+- When a worldSize upgrade fires `UpgradeManager.WorldSizeChanged`, `ArenaScene` rebuilds the grid, flow field and camera bounds from scratch
+
+## Weapons
+
+- `WeaponSystem` owns the player's weapons plus pooled projectiles and damage zones, and resolves hits (grid broad-phase, then circle-vs-bounds via `Enemy.IntersectsCircle`)
+- The concrete class is picked by `"behavior"` in `weapons/<type>.json` through `WeaponFactory`: `projectile`, `aura`, `groundZone`, `orbital`; unknown keys fall back to `projectile`
+- `"targeting"` modes for projectile/groundZone: `nearest`, `random`, `randomDirection`, `playerDirection`, `playerPosition`
+- Base `Weapon` is a cooldown timer calling `Fire`; persistent weapons (aura, orbitals) override `Update` entirely. Each weapon instance carries `WeaponStats` for per-weapon upgrade modifiers; global modifiers live in `Player.Stats` (`PlayerStats`, additive multipliers starting at 1)
+- Drawing is split: `DrawUnder` (zones/auras, below enemies) and `DrawOver` (orbitals/projectiles, above the player)
+
+## Experience, leveling, and upgrades
+
+- Killed enemies drop pooled orbs (`ExperienceSystem`) that magnet-pull to the player (`experience.json`: `pickupRadius`/`pickupSpeed`); the xp curve is `baseXpToLevel + xpPerLevel * (level - 1)`
+- `Player.LeveledUp` queues one `LevelUpScreen` per pending level: the game pauses, `UpgradeManager.GetChoices` deals `cardCount` distinct weighted picks, and a card is chosen with keys 1–N or a click
+- `UpgradeManager` holds per-run state: stack counts (stacking has no limit), enemy speed/damage multipliers, the world-size multiplier, and player/weapon stats written through effect handlers
+- Effect handlers are `IUpgradeEffect` implementations discovered by `UpgradeEffectsRegistry` via lazy reflection (plugins can add assemblies through `RegisterAssembly`; a later registration overrides the same key). Built-in keys: player (`moveSpeed`, `maxHealth`), global weapon (`damage`, `cooldown`, `area`), projectile (`projectileCount`, `projectileSpeed`), per-weapon (`weaponDamage`, `weaponCooldown`, `weaponArea`, `weaponProjectiles`, `weaponPierce`, `weaponOrbitals`, `weaponDuration` — offered only while the player owns the `"weapon"` from the upgrade entry), enemy (`enemySpeed`, `enemyDamage`), arena (`worldSize`), and `grantWeapon`
+- An upgrade whose effect key has no handler is skipped with a console message, so a bad `upgrades.json` entry cannot break a run
+
+## Camera, HUD, and shared helpers
+
+- `Camera2D`: lerped follow with velocity lookahead (`CameraConstants.LookaheadTime`), clamped to world bounds, decaying shake impulses; `CameraShakeOnPlayerDamageController` shakes on player damage and forwards the death event
+- `Hud` draws the health bar, XP bar and empty ability slots from `HudConstants` using the shared `Sprites/blank` texture
+- `ObjectPool<T>`: stack-based, optionally prewarmed, not thread-safe; used for enemies, projectiles, damage zones and orbs. The pool never resets items — callers initialize right after `Get()` (usually via `Reset`)
+- `Animation`/`AnimationPlayer` drive flipbook sprite strips (Idle/Run/Die per sprite folder); player and enemies derive their `BoundingRectangle` from the frame size
+
+## Screens and input
+
+- `ScreenManager` (a `DrawableGameComponent`) keeps a stack of `GameScreen`s: only the topmost uncovered screen gets `HandleInput`; `IsPopup` screens darken what is below instead of hiding it; transitions use `ScreenState` plus `TransitionOnTime`/`TransitionOffTime`
+- Rendering targets a fixed 800×480 base resolution; `ScalePresentationArea` letterboxes it into the real backbuffer via `GlobalTransformation`, and `InputState` receives the inverted matrix so mouse/touch map back to game coordinates
+- Menu screens build on `MenuScreen`/`MenuEntry`; `MessageBoxScreen` is the generic confirm popup (also used for game over)
+- `InputState` unifies keyboard, gamepad, mouse and touch for up to 4 players and exposes high-level queries (`IsMenuSelect/Up/Down`, `IsPauseGame`, `IsUIClicked`, new-press helpers) plus a virtual cursor moved by stick/arrows
+- `VirtualGamePad` (on-screen touch controls) exists in `Inputs/` but is not currently wired into any screen
+
+## Settings, localization, and particles
+
+- `RubaskaGame.IsMobile`/`IsDesktop` static flags drive platform branches: settings storage, fullscreen, mouse visibility, backbuffer size (desktop defaults to 1280×768 windowed)
+- `SettingsManager<T>` wraps an `ISettingsStorage` (Desktop/Mobile/Console implementations); two instances are registered as game services: `RubaskaSettings` (fullscreen, language index, menu particle effect) and `RubaskaLeaderboard`; `SettingsScreen` saves on every `PropertyChanged`
+- Localization uses .resx satellite assemblies (`Localization/Resources.*.resx`); `LocalizationManager` discovers supported cultures from the satellites and sets the thread culture at startup from the saved language index; UI strings come from the generated `Resources` class
+- `ParticleManager` is a game service with built-in effects (`Confetti`, `Explosions`, `Fireworks`, `Sparkles`); currently used by menu/settings screens, not gameplay
+
 ## Scope and safety
 
 - Read the files you are about to change before editing them

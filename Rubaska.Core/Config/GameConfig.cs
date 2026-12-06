@@ -18,7 +18,7 @@ static class GameConfig
     public const string DefaultEnemyType = "monsterA";
     public const string DefaultCharacterType = "rubaska";
 
-    private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
+    internal static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         ReadCommentHandling = JsonCommentHandling.Skip,

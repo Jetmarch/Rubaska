@@ -1,26 +1,37 @@
 using System;
-using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Rubaska.Core.Config;
+using Rubaska.Core.Enemies;
 
 namespace Rubaska.Core;
 
+/// <summary>
+/// An enemy. Movement and attack are delegated to behavior objects composed
+/// at spawn from the type's config ("movement" / "attack" keys, see
+/// <see cref="EnemyBehaviorRegistry"/>); this class keeps the shared state:
+/// health, animations, bounds, hit flash and the kill event. Pooled:
+/// <see cref="Reset"/> re-initializes an instance for a (possibly different)
+/// enemy type.
+/// </summary>
 class Enemy
 {
     private readonly ContentManager content;
-    private readonly EnemyConfig config;
 
+    private Animation idleAnimation;
     private Animation runAnimation;
     private Animation dieAnimation;
+    private string loadedSpriteFolder;
 
     private SpriteEffects flip = SpriteEffects.None;
-    private Vector2 heading;
     private AnimationPlayer sprite;
 
     private SoundEffect killedSound;
+
+    private IEnemyMovement movement;
+    private IEnemyAttack attack;
 
     private bool isAlive;
     public bool IsAlive => isAlive;
@@ -29,18 +40,25 @@ class Enemy
 
     public bool IsRemovable => !isAlive && sprite.FrameIndex >= dieAnimation.FrameCount - 1;
 
+    public EnemyConfig Config { get; private set; }
+
     public Vector2 Position { get; set; }
 
-    public Vector2 Velocity { get; private set; }
+    public Vector2 Velocity { get; internal set; }
 
-    public Vector2 Heading => heading;
+    public Vector2 Heading { get; internal set; }
+
+    /// <summary>
+    /// Visual-only vertical offset (e.g. the arc of a jump). Does not affect
+    /// the gameplay position or collisions.
+    /// </summary>
+    public float VisualYOffset { get; internal set; }
 
     public float Health { get; private set; }
-    public float XpReward => config.XpReward;
-    public float SeparationRadius => config.SeparationRadius;
-    public float AttackConeHalfAngle => config.AttackConeHalfAngle;
+    public float XpReward => Config.XpReward;
+    public float SeparationRadius => Config.SeparationRadius;
+    public float AttackConeHalfAngle => Config.AttackConeHalfAngle;
 
-    private float damageCooldown;
     private float hitFlashTime;
 
     private Rectangle localBounds;
@@ -67,23 +85,18 @@ class Enemy
         return dx * dx + dy * dy <= radius * radius;
     }
 
-    // TODO: Add direction and rotation speed
-    // By default enemy tries to rotate to the player
-
-    public Enemy(ContentManager content, Vector2 position, EnemyConfig config)
+    public Enemy(ContentManager content)
     {
         this.content = content;
-        this.config = config;
 
-        LoadContent();
-
-        Reset(position);
+        killedSound = content.Load<SoundEffect>("Sounds/MonsterKilled");
     }
 
-    private void LoadContent()
+    private void LoadContent(string spriteFolder)
     {
-        runAnimation = new Animation(content.Load<Texture2D>(config.SpriteFolder + "/Run"), 0.1f, true);
-        dieAnimation = new Animation(content.Load<Texture2D>(config.SpriteFolder + "/Die"), 0.08f, false);
+        idleAnimation = new Animation(content.Load<Texture2D>(spriteFolder + "/Idle"), 0.6f, true);
+        runAnimation = new Animation(content.Load<Texture2D>(spriteFolder + "/Run"), 0.1f, true);
+        dieAnimation = new Animation(content.Load<Texture2D>(spriteFolder + "/Die"), 0.08f, false);
 
         int width = (int)(runAnimation.FrameWidth * 0.4);
         int left = (runAnimation.FrameWidth - width) / 2;
@@ -91,117 +104,43 @@ class Enemy
         int top = runAnimation.FrameHeight - height;
         localBounds = new Rectangle(left, top, width, height);
 
-        killedSound = content.Load<SoundEffect>("Sounds/MonsterKilled");
+        loadedSpriteFolder = spriteFolder;
     }
 
-    public void Reset(Vector2 position)
+    public void Reset(Vector2 position, EnemyConfig config, EnemyContext context)
     {
+        Config = config;
+
+        if (config.SpriteFolder != loadedSpriteFolder)
+            LoadContent(config.SpriteFolder);
+
         Position = position;
         Velocity = Vector2.Zero;
-        heading = Vector2.Zero;
+        Heading = Vector2.Zero;
+        VisualYOffset = 0f;
         Health = config.MaxHealth;
         isAlive = true;
-        damageCooldown = 0f;
         hitFlashTime = 0f;
         sprite.PlayAnimation(runAnimation);
+
+        movement = EnemyBehaviorRegistry.CreateMovement(config.Movement);
+        attack = EnemyBehaviorRegistry.CreateAttack(config.Attack);
+
+        context.Enemy = this;
+        movement.Reset(context);
+        attack.Reset(context);
     }
 
-    public void Update(GameTime gameTime, Player player, Vector2 pathDirection, IReadOnlyList<Enemy> neighbors, UpgradeManager upgrades)
+    public void Update(EnemyContext context)
     {
         if (!IsAlive)
             return;
 
-        float elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
+        movement.Update(context);
+        attack.Update(context);
 
-        Move(player, pathDirection, neighbors, upgrades, elapsed);
-        UpdateContactDamage(player, upgrades);
-
-        if (damageCooldown > 0f)
-            damageCooldown -= elapsed;
         if (hitFlashTime > 0f)
-            hitFlashTime -= elapsed;
-    }
-
-    private void Move(Player player, Vector2 pathDirection, IReadOnlyList<Enemy> neighbors, UpgradeManager upgrades, float elapsed)
-    {
-        Vector2 desiredDirection = pathDirection;
-
-        if (desiredDirection == Vector2.Zero)
-        {
-            Vector2 toPlayer = player.Position - Position;
-            desiredDirection = toPlayer.LengthSquared() > 0.0001f ? Vector2.Normalize(toPlayer) : Vector2.Zero;
-        }
-
-        if (heading == Vector2.Zero)
-            heading = desiredDirection != Vector2.Zero ? desiredDirection : Vector2.UnitX;
-
-        if (desiredDirection != Vector2.Zero)
-            heading = RotateToward(heading, desiredDirection, config.TurnSpeed * elapsed);
-
-        Velocity = heading * config.Speed * upgrades.EnemySpeedMultiplier + ComputeSeparation(neighbors) * config.SeparationSpeed;
-        Position += Velocity * elapsed;
-
-        sprite.PlayAnimation(runAnimation);
-    }
-
-    private static Vector2 RotateToward(Vector2 current, Vector2 target, float maxRadians)
-    {
-        float currentAngle = MathF.Atan2(current.Y, current.X);
-        float targetAngle = MathF.Atan2(target.Y, target.X);
-        float difference = MathHelper.WrapAngle(targetAngle - currentAngle);
-
-        if (MathF.Abs(difference) <= maxRadians)
-            return target;
-
-        float angle = currentAngle + Math.Sign(difference) * maxRadians;
-        return new Vector2(MathF.Cos(angle), MathF.Sin(angle));
-    }
-
-    private Vector2 ComputeSeparation(IReadOnlyList<Enemy> neighbors)
-    {
-        Vector2 separation = Vector2.Zero;
-
-        foreach (Enemy other in neighbors)
-        {
-            if (other == this || !other.IsAlive)
-                continue;
-
-            Vector2 offset = Position - other.Position;
-            float distance = offset.Length();
-
-            if (distance > 0.001f && distance < config.SeparationRadius)
-                separation += Vector2.Normalize(offset) * (1f - distance / config.SeparationRadius);
-        }
-
-        return separation;
-    }
-
-    private void UpdateContactDamage(Player player, UpgradeManager upgrades)
-    {
-        if (damageCooldown > 0f || !player.IsAlive)
-            return;
-
-        if (!BoundingRectangle.Intersects(player.BoundingRectangle))
-            return;
-
-        if (!IsInAttackCone(player.Position))
-            return;
-
-        player.TakeDamage(config.ContactDamage * upgrades.EnemyDamageMultiplier);
-        damageCooldown = config.DamageInterval;
-    }
-
-    private bool IsInAttackCone(Vector2 targetPosition)
-    {
-        Vector2 toTarget = targetPosition - Position;
-
-        if (toTarget.LengthSquared() < 0.0001f)
-            return true;
-
-        float angleToTarget = MathF.Atan2(toTarget.Y, toTarget.X);
-        float headingAngle = MathF.Atan2(heading.Y, heading.X);
-
-        return MathF.Abs(MathHelper.WrapAngle(angleToTarget - headingAngle)) <= config.AttackConeHalfAngle;
+            hitFlashTime -= context.Elapsed;
     }
 
     public void TakeDamage(float damage)
@@ -217,7 +156,8 @@ class Enemy
         }
         else
         {
-            hitFlashTime = config.HitFlashTime;
+            hitFlashTime = Config.HitFlashTime;
+            movement.OnDamaged();
         }
     }
 
@@ -225,20 +165,31 @@ class Enemy
     {
         isAlive = false;
         hitFlashTime = 0f;
+        VisualYOffset = 0f;
         killedSound.Play();
         sprite.PlayAnimation(dieAnimation);
         Killed?.Invoke(this, EventArgs.Empty);
     }
 
+    internal void PlayRunAnimation()
+    {
+        sprite.PlayAnimation(runAnimation);
+    }
+
+    internal void PlayIdleAnimation()
+    {
+        sprite.PlayAnimation(idleAnimation);
+    }
+
     public void Draw(GameTime gameTime, SpriteBatch spriteBatch)
     {
-        if (heading.X > 0)
+        if (Heading.X > 0)
             flip = SpriteEffects.FlipHorizontally;
-        else if (heading.X < 0)
+        else if (Heading.X < 0)
             flip = SpriteEffects.None;
 
         Color color = hitFlashTime > 0 ? Color.Red : Color.White;
 
-        sprite.Draw(gameTime, spriteBatch, Position, flip, color);
+        sprite.Draw(gameTime, spriteBatch, Position + new Vector2(0f, VisualYOffset), flip, color);
     }
 }

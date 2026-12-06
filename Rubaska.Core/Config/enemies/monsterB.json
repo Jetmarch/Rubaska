@@ -1,6 +1,8 @@
 {
   // Enemy type settings. Angles are in degrees, times in seconds, distances in pixels.
   "spriteFolder": "Sprites/MonsterB",
+  "movement": "jump",
+  "attack": "contact",
   "maxHealth": 3,
   "speed": 180,
   "turnSpeedDegrees": 180,
@@ -10,5 +12,13 @@
   "separationRadius": 48,
   "separationSpeed": 120,
   "hitFlashTime": 0.15,
-  "xpReward": 1
+  "xpReward": 1,
+  // Slime hop: pause, then a straight leap toward the player with spread.
+  "jump": {
+    "jumpSpeed": 420,
+    "pauseDuration": 0.7,
+    "pauseJitter": 0.4,
+    "jumpHeight": 36,
+    "spread": 90
+  }
 }

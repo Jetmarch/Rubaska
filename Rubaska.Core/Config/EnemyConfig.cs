@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Xna.Framework;
 
 namespace Rubaska.Core.Config;
@@ -16,8 +20,49 @@ class EnemyConfig
     public float HitFlashTime { get; set; } = 0.15f;
     public float XpReward { get; set; } = 1f;
 
+    /// <summary>
+    /// Key of the registered movement behavior (see EnemyBehaviorRegistry).
+    /// Built-in keys: walk, jump, teleport, charge.
+    /// </summary>
+    public string Movement { get; set; } = "walk";
+
+    /// <summary>
+    /// Key of the registered attack behavior (see EnemyBehaviorRegistry).
+    /// Built-in keys: contact, projectile.
+    /// </summary>
+    public string Attack { get; set; } = "contact";
+
+    /// <summary>Relative chance of this type being picked by the arena spawner.</summary>
+    public float SpawnWeight { get; set; } = 1f;
+
+    /// <summary>
+    /// Behavior-specific parameter sections (e.g. "jump", "teleport") keyed by
+    /// section name. Each behavior deserializes its own section via
+    /// <see cref="GetBehaviorParams{T}"/>, so new behaviors can introduce new
+    /// config sections without changing this class.
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement> BehaviorSections { get; set; }
+
     public float TurnSpeed => MathHelper.ToRadians(TurnSpeedDegrees);
     public float AttackConeHalfAngle => MathHelper.ToRadians(AttackConeHalfAngleDegrees);
+
+    public T GetBehaviorParams<T>(string section) where T : new()
+    {
+        if (BehaviorSections != null && BehaviorSections.TryGetValue(section, out JsonElement element))
+        {
+            try
+            {
+                return element.Deserialize<T>(GameConfig.JsonOptions) ?? new T();
+            }
+            catch (JsonException ex)
+            {
+                Console.WriteLine($"Failed to parse enemy behavior section '{section}': {ex.Message}. Using default values.");
+            }
+        }
+
+        return new T();
+    }
 
     public void CopyFrom(EnemyConfig other)
     {
@@ -32,5 +77,9 @@ class EnemyConfig
         SeparationSpeed = other.SeparationSpeed;
         HitFlashTime = other.HitFlashTime;
         XpReward = other.XpReward;
+        Movement = other.Movement;
+        Attack = other.Attack;
+        SpawnWeight = other.SpawnWeight;
+        BehaviorSections = other.BehaviorSections;
     }
 }

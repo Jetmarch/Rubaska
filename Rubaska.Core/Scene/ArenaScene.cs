@@ -6,6 +6,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Rubaska.Core.Config;
 using Rubaska.Core.Debugging;
+using Rubaska.Core.Enemies;
 using Rubaska.Core.Inputs;
 using Rubaska.Core.Weapons;
 
@@ -28,6 +29,8 @@ class ArenaScene
     private ArenaDebugOverlay _debugOverlay;
     private WeaponSystem _weaponSystem;
     private ExperienceSystem _experienceSystem;
+    private EnemyProjectileManager _enemyProjectiles;
+    private EnemyContext _enemyContext;
 
     private ObjectPool<Enemy> _enemyPool;
     private readonly Random _random = new Random();
@@ -61,11 +64,21 @@ class ArenaScene
         _camera = new Camera2D(viewport, new Rectangle(0, 0, (int)_upgrades.WorldWidth, (int)_upgrades.WorldHeight));
         _camera.LookaheadTime = CameraConstants.LookaheadTime;
 
-        EnemyConfig defaultEnemy = GameConfig.GetEnemy(GameConfig.DefaultEnemyType);
+        _enemyProjectiles = new EnemyProjectileManager();
+        _enemyProjectiles.LoadContent(graphicsDevice);
+
+        _enemyContext = new EnemyContext
+        {
+            Player = _player,
+            Upgrades = _upgrades,
+            Projectiles = _enemyProjectiles,
+            Random = _random,
+            Neighbors = _neighborBuffer,
+        };
 
         _enemyPool = new ObjectPool<Enemy>(() =>
         {
-            Enemy enemy = new Enemy(content, Vector2.Zero, defaultEnemy);
+            Enemy enemy = new Enemy(content);
             enemy.Killed += OnEnemyKilled;
             return enemy;
         }, prewarmCount: 8);
@@ -105,10 +118,14 @@ class ArenaScene
         _grid.Rebuild(_enemies);
         _flowField.Update(_player.Position);
 
+        _enemyContext.Elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
+
         foreach (Enemy enemy in _enemies)
         {
             _grid.GetEnemiesNear(enemy.Position, enemy.SeparationRadius, _neighborBuffer);
-            enemy.Update(gameTime, _player, _flowField.GetDirection(enemy.Position), _neighborBuffer, _upgrades);
+            _enemyContext.Enemy = enemy;
+            _enemyContext.PathDirection = _flowField.GetDirection(enemy.Position);
+            enemy.Update(_enemyContext);
         }
 
         for (int i = _enemies.Count - 1; i >= 0; i--)
@@ -121,6 +138,8 @@ class ArenaScene
         }
 
         _weaponSystem.Update(gameTime, _enemies, _grid);
+
+        _enemyProjectiles.Update(gameTime, _player, _upgrades);
 
         _experienceSystem.Update(gameTime, _player);
 
@@ -163,8 +182,28 @@ class ArenaScene
     private void SpawnEnemy(Vector2 position)
     {
         Enemy enemy = _enemyPool.Get();
-        enemy.Reset(position);
+        enemy.Reset(position, GameConfig.GetEnemy(PickEnemyType()), _enemyContext);
         _enemies.Add(enemy);
+    }
+
+    private string PickEnemyType()
+    {
+        float totalWeight = 0f;
+        foreach (KeyValuePair<string, EnemyConfig> pair in GameConfig.Enemies)
+            totalWeight += MathF.Max(pair.Value.SpawnWeight, 0f);
+
+        if (totalWeight <= 0f)
+            return GameConfig.DefaultEnemyType;
+
+        float roll = (float)_random.NextDouble() * totalWeight;
+        foreach (KeyValuePair<string, EnemyConfig> pair in GameConfig.Enemies)
+        {
+            roll -= MathF.Max(pair.Value.SpawnWeight, 0f);
+            if (roll <= 0f)
+                return pair.Key;
+        }
+
+        return GameConfig.DefaultEnemyType;
     }
 
     private Vector2 GetSpawnPosition()
@@ -213,6 +252,8 @@ class ArenaScene
         _experienceSystem.Draw(gameTime, spriteBatch);
 
         _player.Draw(gameTime, spriteBatch);
+
+        _enemyProjectiles.Draw(spriteBatch);
 
         _weaponSystem.DrawOver(gameTime, spriteBatch);
 

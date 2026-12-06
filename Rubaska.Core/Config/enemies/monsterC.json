@@ -1,8 +1,10 @@
 {
   // Enemy type settings. Angles are in degrees, times in seconds, distances in pixels.
   "spriteFolder": "Sprites/MonsterC",
+  "movement": "teleport",
+  "attack": "projectile",
   "maxHealth": 3,
-  "speed": 180,
+  "speed": 150,
   "turnSpeedDegrees": 180,
   "attackConeHalfAngleDegrees": 45,
   "contactDamage": 1,
@@ -10,5 +12,21 @@
   "separationRadius": 48,
   "separationSpeed": 120,
   "hitFlashTime": 0.15,
-  "xpReward": 1
+  "xpReward": 1,
+  // Blink to a random point within radius around the current position;
+  // taking damage resets the cooldown.
+  "teleport": {
+    "interval": 3,
+    "radius": 240,
+    "minRadiusFraction": 0.3
+  },
+  // Ranged attack: fires a projectile straight at the player while in range.
+  "projectile": {
+    "interval": 2.5,
+    "range": 420,
+    "speed": 260,
+    "damage": 1,
+    "radius": 8,
+    "lifetime": 3
+  }
 }
