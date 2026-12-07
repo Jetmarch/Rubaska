@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using Rubaska.Core.Config;
 using Rubaska.Core.Inputs;
 
 namespace Rubaska.Core.Debugging;
@@ -18,22 +19,55 @@ class ArenaDebugOverlay
     private static readonly Color HeadingColor = Color.Yellow;
     private static readonly Color ConeColor = new Color(255, 60, 60);
 
+    private static readonly Color TimelineBackgroundColor = new Color(0, 0, 0, 150);
+    private static readonly Color TimelineAxisColor = new Color(255, 255, 255, 45);
+    private static readonly Color TimelineNowColor = new Color(255, 255, 255, 220);
+    private static readonly Color TimelineNextFireColor = new Color(255, 255, 255, 170);
+    private static readonly Color TimelineEventColor = new Color(255, 80, 80, 220);
+    private static readonly Color TimelineTextColor = Color.White;
+    private static readonly Color[] TimelinePhaseColors =
+    {
+        new Color(90, 200, 255, 150),
+        new Color(120, 230, 120, 150),
+        new Color(255, 200, 90, 150),
+        new Color(255, 120, 210, 150),
+        new Color(180, 150, 255, 150),
+        new Color(100, 220, 210, 150),
+    };
+
     private const float ArrowLengthFactor = 0.35f;
     private const float LineThickness = 2f;
+
+    private const float TimelinePastSeconds = 30f;
+    private const float TimelineFutureSeconds = 90f;
+    private const float TimelineMargin = 20f;
+    private const float TimelineLaneHeight = 12f;
+    private const float TimelineEventBandHeight = 8f;
+    private const float TimelineLabelScale = 0.45f;
+    private const float TimelineAxisStepSeconds = 30f;
 
     private WorldGrid _grid;
     private FlowField _flowField;
     private readonly IReadOnlyList<Enemy> _enemies;
+    private readonly SpawnTimeline _spawnTimeline;
+    private readonly Vector2 _viewSize;
 
     private Texture2D _blankTexture;
+    private SpriteFont _font;
 
     public bool IsEnabled { get; private set; }
 
-    public ArenaDebugOverlay(WorldGrid grid, FlowField flowField, IReadOnlyList<Enemy> enemies)
+    /// <summary>World-space top-left corner of the view; the scene sets it every frame before drawing.</summary>
+    public Vector2 ViewPosition { get; set; }
+
+    public ArenaDebugOverlay(WorldGrid grid, FlowField flowField, IReadOnlyList<Enemy> enemies,
+        SpawnTimeline spawnTimeline, Vector2 viewSize)
     {
         _grid = grid;
         _flowField = flowField;
         _enemies = enemies;
+        _spawnTimeline = spawnTimeline;
+        _viewSize = viewSize;
     }
 
     /// <summary>Repoints the overlay at rebuilt field state (e.g. after the world is resized).</summary>
@@ -46,6 +80,7 @@ class ArenaDebugOverlay
     public void LoadContent(ContentManager content)
     {
         _blankTexture = content.Load<Texture2D>("Sprites/blank");
+        _font = content.Load<SpriteFont>("Fonts/Hud");
     }
 
     public void Update(InputState inputState)
@@ -61,6 +96,7 @@ class ArenaDebugOverlay
 
         DrawFlowField(spriteBatch);
         DrawEnemies(spriteBatch);
+        DrawTimeline(spriteBatch);
     }
 
     private void DrawFlowField(SpriteBatch spriteBatch)
@@ -132,12 +168,135 @@ class ArenaDebugOverlay
         }
     }
 
+    private void DrawTimeline(SpriteBatch spriteBatch)
+    {
+        if (_spawnTimeline == null || !_spawnTimeline.HasSchedule)
+            return;
+
+        float now = _spawnTimeline.ElapsedTime;
+        float windowStart = now - TimelinePastSeconds;
+        float windowLength = TimelinePastSeconds + TimelineFutureSeconds;
+
+        float stripX = ViewPosition.X + TimelineMargin;
+        float stripWidth = _viewSize.X - TimelineMargin * 2f;
+        if (stripWidth <= 0f)
+            return;
+
+        float MapTime(float t) => stripX + (t - windowStart) / windowLength * stripWidth;
+
+        // Assign each phase a lane, Gantt-style, so overlapping phases stay readable.
+        IReadOnlyList<SpawnTimeline.PhaseRuntime> phases = _spawnTimeline.Phases;
+        int[] lanes = new int[phases.Count];
+        List<float> laneEnds = new List<float>();
+
+        List<int> order = new List<int>(phases.Count);
+        for (int i = 0; i < phases.Count; i++)
+            order.Add(i);
+        order.Sort((a, b) => phases[a].Config.From.CompareTo(phases[b].Config.From));
+
+        foreach (int index in order)
+        {
+            float from = phases[index].Config.From;
+            int lane = laneEnds.FindIndex(end => end <= from);
+            if (lane < 0)
+            {
+                lane = laneEnds.Count;
+                laneEnds.Add(phases[index].Config.To);
+            }
+            else
+            {
+                laneEnds[lane] = phases[index].Config.To;
+            }
+
+            lanes[index] = lane;
+        }
+
+        int laneCount = Math.Max(laneEnds.Count, 1);
+        float lanesHeight = laneCount * TimelineLaneHeight;
+        float stripTop = ViewPosition.Y + _viewSize.Y - TimelineMargin - lanesHeight
+            - TimelineEventBandHeight - 16f;
+
+        FillRect(spriteBatch, stripX, stripTop, stripWidth, lanesHeight + TimelineEventBandHeight,
+            TimelineBackgroundColor);
+
+        for (int i = 0; i < phases.Count; i++)
+        {
+            SpawnPhaseConfig phase = phases[i].Config;
+
+            float startX = MathF.Max(MapTime(phase.From), stripX);
+            float endX = MathF.Min(MapTime(phase.To), stripX + stripWidth);
+            if (endX <= startX)
+                continue;
+
+            float laneY = stripTop + lanes[i] * TimelineLaneHeight;
+            FillRect(spriteBatch, startX, laneY + 1f, endX - startX, TimelineLaneHeight - 2f,
+                TimelinePhaseColors[i % TimelinePhaseColors.Length]);
+
+            Vector2 labelSize = _font.MeasureString(phase.EnemyType) * TimelineLabelScale;
+            if (labelSize.X <= endX - startX - 4f)
+            {
+                Vector2 labelPos = new Vector2(startX + 2f, laneY + (TimelineLaneHeight - labelSize.Y) / 2f);
+                spriteBatch.DrawString(_font, phase.EnemyType, labelPos, TimelineTextColor, 0f, Vector2.Zero,
+                    TimelineLabelScale, SpriteEffects.None, 0f);
+            }
+
+            float nextFire = phases[i].NextFire;
+            if (nextFire >= windowStart && nextFire <= windowStart + windowLength)
+                FillRect(spriteBatch, MapTime(nextFire), laneY + 1f, 2f, TimelineLaneHeight - 2f, TimelineNextFireColor);
+        }
+
+        float bandHeight = lanesHeight + TimelineEventBandHeight;
+
+        foreach (SpawnEventConfig spawnEvent in _spawnTimeline.Events)
+        {
+            if (spawnEvent.Time < windowStart || spawnEvent.Time > windowStart + windowLength)
+                continue;
+
+            float x = MapTime(spawnEvent.Time);
+            FillRect(spriteBatch, x - 1f, stripTop, 3f, bandHeight, TimelineEventColor);
+
+            string label = $"{spawnEvent.EnemyType}x{spawnEvent.Count}";
+            Vector2 labelSize = _font.MeasureString(label) * TimelineLabelScale;
+            float labelX = MathHelper.Clamp(x - labelSize.X / 2f, stripX, stripX + stripWidth - labelSize.X);
+            spriteBatch.DrawString(_font, label, new Vector2(labelX, stripTop - labelSize.Y - 1f),
+                TimelineEventColor, 0f, Vector2.Zero, TimelineLabelScale, SpriteEffects.None, 0f);
+        }
+
+        for (float t = MathF.Ceiling(windowStart / TimelineAxisStepSeconds) * TimelineAxisStepSeconds;
+             t <= windowStart + windowLength;
+             t += TimelineAxisStepSeconds)
+        {
+            float x = MapTime(t);
+            FillRect(spriteBatch, x, stripTop, 1f, bandHeight, TimelineAxisColor);
+
+            string label = FormatTime(t);
+            Vector2 labelSize = _font.MeasureString(label) * TimelineLabelScale;
+            float labelX = MathHelper.Clamp(x - labelSize.X / 2f, stripX, stripX + stripWidth - labelSize.X);
+            spriteBatch.DrawString(_font, label, new Vector2(labelX, stripTop + bandHeight + 2f),
+                TimelineTextColor, 0f, Vector2.Zero, TimelineLabelScale, SpriteEffects.None, 0f);
+        }
+
+        float nowX = MapTime(now);
+        FillRect(spriteBatch, nowX, stripTop - 4f, 2f, bandHeight + 4f, TimelineNowColor);
+
+        string nowLabel = FormatTime(now);
+        Vector2 nowLabelSize = _font.MeasureString(nowLabel) * TimelineLabelScale;
+        float nowLabelX = MathHelper.Clamp(nowX - nowLabelSize.X - 3f, stripX, stripX + stripWidth - nowLabelSize.X);
+        spriteBatch.DrawString(_font, nowLabel, new Vector2(nowLabelX, stripTop - nowLabelSize.Y - 1f),
+            TimelineNowColor, 0f, Vector2.Zero, TimelineLabelScale, SpriteEffects.None, 0f);
+    }
+
     private void DrawCell(SpriteBatch spriteBatch, Point cell, Color color)
     {
         float size = _grid.CellSize;
 
         spriteBatch.Draw(_blankTexture,
             new Rectangle((int)(cell.X * size), (int)(cell.Y * size), (int)size, (int)size), color);
+    }
+
+    private void FillRect(SpriteBatch spriteBatch, float x, float y, float width, float height, Color color)
+    {
+        spriteBatch.Draw(_blankTexture, new Rectangle((int)x, (int)y, (int)width, (int)height), color);
     }
 
     private void DrawLine(SpriteBatch spriteBatch, Vector2 from, Vector2 to, Color color)
@@ -152,6 +311,12 @@ class ArenaDebugOverlay
         Vector2 scale = new Vector2(length / _blankTexture.Width, LineThickness / _blankTexture.Height);
 
         spriteBatch.Draw(_blankTexture, from, null, color, angle, Vector2.Zero, scale, SpriteEffects.None, 0f);
+    }
+
+    private static string FormatTime(float seconds)
+    {
+        int total = Math.Max(0, (int)seconds);
+        return $"{total / 60}:{total % 60:00}";
     }
 
     private static Vector2 AngleToVector(float angle)

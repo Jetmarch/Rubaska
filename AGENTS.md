@@ -31,7 +31,13 @@ Guidelines for AI agents working in this repository.
 - Do not hand-edit generated content build outputs; add new assets through the `.mgcb` file
 - Never commit or modify binary build artifacts under `bin/` and `obj/`
 - Balance configs (player/enemy/weapon/character/mission parameters and the upgrade pool) are plain JSON in `Rubaska.Core/Config/` (`player.json`, `enemies/<type>.json`, `weapons/<type>.json`, `characters/<type>.json`, `missions/<id>.json`, `upgrades.json`), copied to output via the csproj, not through `.mgcb`; loaded by `GameConfig` at startup and reloaded in-game with R
-- Play flow: main menu → `CharacterSelectScreen` (characters from `Config/characters/`) → `MissionSelectScreen` (missions from `Config/missions/`, currently display-only placeholders) → `GameplayScreen(characterType, missionId)`
+- Play flow: main menu → `CharacterSelectScreen` (characters from `Config/characters/`) → `MissionSelectScreen` (missions from `Config/missions/`) → `GameplayScreen(characterType, missionId)`; the selected mission's spawn timeline drives the arena spawner
+
+## Spawn timeline
+
+- Each mission's `Config/missions/<id>.json` carries an optional `"spawner"` section: interval `phases` (enemy type, `from`/`to`/`interval`/`batchSize` in mission seconds, optional `ringRadius`) plus one-shot `events` (`time`, `count`); enemies spawn on a ring around the player clamped to the world, unknown types fall back to the default enemy
+- `SpawnTimeline` (`Game/SpawnTimeline.cs`) tracks mission time and raises `SpawnRequested`; `ArenaScene` places the batches and enforces `ArenaConstants.MaxEnemies`. Missions without a `spawner` section fall back to the legacy constant-based spawner (weighted-random type every `EnemySpawnInterval`)
+- Config reload (R) re-`Configure`s the timeline in place: elapsed time is kept, ended phases and passed events do not replay; invalid entries are skipped with a console message
 
 ## Enemy behaviors
 
@@ -47,8 +53,8 @@ Guidelines for AI agents working in this repository.
 
 - `ArenaScene` (`Rubaska.Core/Scene/`) owns everything in a run: `Player`, `WeaponSystem`, `UpgradeManager`, the enemy list and its pool, `WorldGrid`/`FlowField`, `ExperienceSystem`, `EnemyProjectileManager`, `Camera2D` and `ArenaDebugOverlay`; `GameplayScreen` creates it and wires events (player death → game-over `MessageBoxScreen`, level-up → `LevelUpScreen`)
 - Update order is significant: player → spawner → `grid.Rebuild` → `flowField.Update` → enemies (each gets neighbors and a flow direction via `EnemyContext`) → weapons → enemy projectiles → orbs → position clamps → camera (always last)
-- The spawner adds timed batches on a ring around the player; world size, spawn interval/batch/cap and ring radius live in `ArenaConstants` (world defaults to 4000×4000 and can be resized by upgrades)
-- Arena debug hotkeys: R reloads the JSON configs in place (values are copied into existing instances, so live objects pick changes up), L toggles `ArenaDebugOverlay` (flow-field arrows, blocked/unreachable cells, enemy headings and attack cones)
+- The arena spawner is driven by the mission spawn timeline (see above); world size lives in `ArenaConstants` (world defaults to 4000×4000 and can be resized by upgrades)
+- Arena debug hotkeys: R reloads the JSON configs in place (values are copied into existing instances, so live objects pick changes up; the spawn timeline is reconfigured without resetting mission time), L toggles `ArenaDebugOverlay` (flow-field arrows, blocked/unreachable cells, enemy headings and attack cones, and a Gantt-style spawn timeline strip: phase lanes with type labels, next-batch ticks, one-shot event markers, axis and a "now" cursor)
 
 ## Pathfinding and spatial queries
 

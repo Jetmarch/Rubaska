@@ -14,6 +14,7 @@ namespace Rubaska.Core.Scene;
 
 class ArenaScene
 {
+	// TODO: Move default starting weapon to character data
     private const string DefaultStartingWeapon = "magicMissile";
 
     private ContentManager _content;
@@ -32,9 +33,11 @@ class ArenaScene
     private EnemyProjectileManager _enemyProjectiles;
     private EnemyContext _enemyContext;
 
+	// TODO: Create EnemyManager. It will hold active enemies and enemies object pool
     private ObjectPool<Enemy> _enemyPool;
     private readonly Random _random = new Random();
     private float _spawnTimer;
+    private SpawnTimeline _spawnTimeline;
 
     public CameraShakeOnPlayerDamageController camShakeOnPlayerDamaged { get; private set; }
 
@@ -84,11 +87,10 @@ class ArenaScene
         }, prewarmCount: 8);
 
         _enemies = new List<Enemy>();
-        SpawnEnemy(center + new Vector2(500f, 0f));
-        SpawnEnemy(center + new Vector2(-500f, 0f));
-        SpawnEnemy(center + new Vector2(0f, 500f));
-        SpawnEnemy(center + new Vector2(0f, -500f));
-        SpawnEnemy(center + new Vector2(350f, 350f));
+
+        _spawnTimeline = new SpawnTimeline();
+        _spawnTimeline.Configure(mission.Spawner);
+        _spawnTimeline.SpawnRequested += OnSpawnRequested;
 
         _camera.Target = _player.Position;
         _camera.Position = _player.Position - viewSize / 2f;
@@ -99,7 +101,7 @@ class ArenaScene
         _experienceSystem = new ExperienceSystem();
         _experienceSystem.LoadContent(graphicsDevice);
 
-        _debugOverlay = new ArenaDebugOverlay(_grid, _flowField, _enemies);
+        _debugOverlay = new ArenaDebugOverlay(_grid, _flowField, _enemies, _spawnTimeline, viewSize);
         _debugOverlay.LoadContent(content);
 
         camShakeOnPlayerDamaged = new CameraShakeOnPlayerDamageController(_player, _camera);
@@ -108,7 +110,10 @@ class ArenaScene
     public void Update(GameTime gameTime, InputState inputState)
     {
         if (inputState.IsNewKeyPress(Keys.R, null, out _))
+        {
             GameConfig.Load();
+            _spawnTimeline.Configure(Mission.Spawner);
+        }
 
         _player.Update(gameTime, inputState);
 
@@ -163,6 +168,12 @@ class ArenaScene
 
     private void UpdateSpawner(GameTime gameTime)
     {
+        if (_spawnTimeline.HasSchedule)
+        {
+            _spawnTimeline.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
+            return;
+        }
+
         _spawnTimer -= (float)gameTime.ElapsedGameTime.TotalSeconds;
         if (_spawnTimer > 0f)
             return;
@@ -170,7 +181,15 @@ class ArenaScene
         _spawnTimer = ArenaConstants.EnemySpawnInterval;
 
         for (int i = 0; i < ArenaConstants.EnemySpawnBatchSize && _enemies.Count < ArenaConstants.MaxEnemies; i++)
-            SpawnEnemy(GetSpawnPosition());
+            SpawnEnemy(GetSpawnPosition(ArenaConstants.EnemySpawnRingRadius), PickEnemyType());
+    }
+
+    private void OnSpawnRequested(object sender, SpawnRequest request)
+    {
+        float ringRadius = request.RingRadius ?? ArenaConstants.EnemySpawnRingRadius;
+
+        for (int i = 0; i < request.Count && _enemies.Count < ArenaConstants.MaxEnemies; i++)
+            SpawnEnemy(GetSpawnPosition(ringRadius), request.EnemyType);
     }
 
     private void OnEnemyKilled(object sender, EventArgs e)
@@ -179,10 +198,10 @@ class ArenaScene
         _experienceSystem.SpawnOrb(enemy.Position, enemy.XpReward);
     }
 
-    private void SpawnEnemy(Vector2 position)
+    private void SpawnEnemy(Vector2 position, string enemyType)
     {
         Enemy enemy = _enemyPool.Get();
-        enemy.Reset(position, GameConfig.GetEnemy(PickEnemyType()), _enemyContext);
+        enemy.Reset(position, GameConfig.GetEnemy(enemyType), _enemyContext);
         _enemies.Add(enemy);
     }
 
@@ -206,10 +225,10 @@ class ArenaScene
         return GameConfig.DefaultEnemyType;
     }
 
-    private Vector2 GetSpawnPosition()
+    private Vector2 GetSpawnPosition(float ringRadius)
     {
         float angle = (float)(_random.NextDouble() * MathHelper.TwoPi);
-        Vector2 offset = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * ArenaConstants.EnemySpawnRingRadius;
+        Vector2 offset = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * ringRadius;
         Vector2 position = _player.Position + offset;
 
         position.X = MathHelper.Clamp(position.X, 0f, _upgrades.WorldWidth);
@@ -257,6 +276,7 @@ class ArenaScene
 
         _weaponSystem.DrawOver(gameTime, spriteBatch);
 
+        _debugOverlay.ViewPosition = _camera.Position;
         _debugOverlay.Draw(spriteBatch);
 
         spriteBatch.End();

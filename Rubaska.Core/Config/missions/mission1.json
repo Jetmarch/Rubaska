@@ -1,6 +1,23 @@
 {
-  // Mission. Key = file name. Currently a display-only placeholder:
-  // gameplay parameters will be added as the mission system grows.
+  // Mission settings. Key = file name.
   "name": "Mission 1",
-  "description": "Survive the arena. Placeholder mission."
+  "description": "Survive the arena.",
+  // Spawn timeline (mission time in seconds). Phases spawn a batch of "batchSize"
+  // enemies every "interval" seconds between "from" and "to"; events fire once
+  // at "time". Enemies appear on a ring around the player; "ringRadius" is
+  // optional (default 900). Unknown enemy types fall back to the default enemy.
+  // Without a "spawner" section the arena uses the legacy constant-based spawner.
+  "spawner": {
+    "phases": [
+      { "enemyType": "monsterA", "from": 0, "to": 150, "interval": 2.0, "batchSize": 3 },
+      { "enemyType": "monsterB", "from": 90, "to": 420, "interval": 3.0, "batchSize": 2 },
+      { "enemyType": "monsterA", "from": 240, "to": 480, "interval": 1.5, "batchSize": 4 },
+      { "enemyType": "monsterC", "from": 360, "to": 600, "interval": 4.0, "batchSize": 2 },
+      { "enemyType": "monsterD", "from": 480, "to": 600, "interval": 5.0, "batchSize": 2 }
+    ],
+    "events": [
+      { "time": 200, "enemyType": "monsterD", "count": 1 },
+      { "time": 450, "enemyType": "monsterD", "count": 3 }
+    ]
+  }
 }

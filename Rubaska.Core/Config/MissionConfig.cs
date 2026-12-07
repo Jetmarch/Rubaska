@@ -2,17 +2,21 @@ namespace Rubaska.Core.Config;
 
 /// <summary>
 /// Balance data for a single mission, loaded from Config/missions/&lt;id&gt;.json.
-/// Currently a placeholder: missions carry only display text, gameplay
-/// parameters will be added as the mission system grows.
+/// Carries display text plus the enemy spawn timeline that drives the arena
+/// spawner for this mission.
 /// </summary>
 class MissionConfig
 {
     public string Name { get; set; } = "";
     public string Description { get; set; } = "";
 
+    /// <summary>Spawn schedule; null (or no phases/events) falls back to the legacy constant-based spawner.</summary>
+    public SpawnTimelineConfig Spawner { get; set; }
+
     public void CopyFrom(MissionConfig other)
     {
         Name = other.Name;
         Description = other.Description;
+        Spawner = other.Spawner;
     }
 }
