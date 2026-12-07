@@ -33,9 +33,6 @@ class UpgradeManager
     public float WorldWidth => ArenaConstants.WorldWidth * WorldSizeMultiplier;
     public float WorldHeight => ArenaConstants.WorldHeight * WorldSizeMultiplier;
 
-    /// <summary>Raised when an upgrade changes the world size; listeners must rebuild size-dependent state.</summary>
-    public event EventHandler WorldSizeChanged;
-
     public UpgradeManager(Player player, WeaponSystem weaponSystem)
     {
         this.player = player;
@@ -135,10 +132,11 @@ class UpgradeManager
         EnemyDamageMultiplier = MathF.Max(0f, EnemyDamageMultiplier + delta);
     }
 
+    /// <summary>Raises <see cref="WorldSizeChanged"/> on the <see cref="EventBus"/>; listeners rebuild size-dependent state.</summary>
     public void AddWorldSizeMultiplier(float delta)
     {
         WorldSizeMultiplier = MathF.Max(MinWorldSizeMultiplier, WorldSizeMultiplier + delta);
-        WorldSizeChanged?.Invoke(this, EventArgs.Empty);
+        EventBus.Raise(new WorldSizeChanged(WorldWidth, WorldHeight));
     }
 
     /// <summary>

@@ -65,14 +65,18 @@ partial class GameplayScreen : GameScreen
         hud = new Hud(arenaScene.Player, ScreenManager.Font,
             content.Load<Texture2D>("Sprites/blank"), ScreenManager.BaseScreenSize);
 
-        arenaScene.camShakeOnPlayerDamaged.PlayerDied += OnPlayerDied;
-        arenaScene.Player.LeveledUp += OnPlayerLeveledUp;
+        EventBus.Subscribe<PlayerDied>(OnPlayerDied);
+        EventBus.Subscribe<PlayerLeveledUp>(OnPlayerLeveledUp);
 
         ScreenManager.Game.ResetElapsedTime();
     }
 
     public override void UnloadContent()
     {
+        EventBus.Unsubscribe<PlayerDied>(OnPlayerDied);
+        EventBus.Unsubscribe<PlayerLeveledUp>(OnPlayerLeveledUp);
+        arenaScene.Unload();
+
         content.Unload();
     }
 
@@ -98,12 +102,12 @@ partial class GameplayScreen : GameScreen
         }
     }
 
-    private void OnPlayerDied(object sender, EventArgs e)
+    private void OnPlayerDied(PlayerDied evt)
     {
         playerDied = true;
     }
 
-    private void OnPlayerLeveledUp(object sender, EventArgs e)
+    private void OnPlayerLeveledUp(PlayerLeveledUp evt)
     {
         pendingLevelUps++;
     }

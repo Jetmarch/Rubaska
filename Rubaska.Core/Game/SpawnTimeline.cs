@@ -8,7 +8,7 @@ namespace Rubaska.Core;
 /// A single batch requested by a <see cref="SpawnTimeline"/>; the owner
 /// (ArenaScene) decides where to place the enemies.
 /// </summary>
-class SpawnRequest : EventArgs
+class SpawnRequest
 {
     public string EnemyType { get; }
     public int Count { get; }
@@ -25,8 +25,9 @@ class SpawnRequest : EventArgs
 /// <summary>
 /// Drives mission enemy spawning from a <see cref="SpawnTimelineConfig"/>:
 /// each active phase spawns a batch every interval, one-shot events fire at
-/// their scheduled time. Raises <see cref="SpawnRequested"/>; placement and
-/// pooling stay with the owner. Rebuilding via <see cref="Configure"/> keeps
+/// their scheduled time. Batches are announced as <see cref="SpawnRequest"/>
+/// events on the <see cref="EventBus"/>; placement and pooling stay with the
+/// owner. Rebuilding via <see cref="Configure"/> keeps
 /// the elapsed time, so config reloads mid-run only re-schedule the future.
 /// </summary>
 class SpawnTimeline
@@ -52,8 +53,6 @@ class SpawnTimeline
 
     /// <summary>Validated events sorted by time; exposed for debug visualization.</summary>
     public IReadOnlyList<SpawnEventConfig> Events => _events;
-
-    public event EventHandler<SpawnRequest> SpawnRequested;
 
     /// <summary>
     /// (Re)builds runtime state from the config, preserving <see cref="ElapsedTime"/>:
@@ -124,7 +123,7 @@ class SpawnTimeline
             phase.NextFire = MathF.Max(phase.NextFire + phase.Config.Interval, ElapsedTime);
             _phases[i] = phase;
 
-            SpawnRequested?.Invoke(this, new SpawnRequest(phase.Config.EnemyType, phase.Config.BatchSize, phase.Config.RingRadius));
+            EventBus.Raise(new SpawnRequest(phase.Config.EnemyType, phase.Config.BatchSize, phase.Config.RingRadius));
         }
 
         while (_nextEventIndex < _events.Count && _events[_nextEventIndex].Time <= ElapsedTime)
@@ -132,7 +131,7 @@ class SpawnTimeline
             SpawnEventConfig spawnEvent = _events[_nextEventIndex];
             _nextEventIndex++;
 
-            SpawnRequested?.Invoke(this, new SpawnRequest(spawnEvent.EnemyType, spawnEvent.Count, spawnEvent.RingRadius));
+            EventBus.Raise(new SpawnRequest(spawnEvent.EnemyType, spawnEvent.Count, spawnEvent.RingRadius));
         }
     }
 }

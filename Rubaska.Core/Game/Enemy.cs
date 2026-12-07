@@ -12,7 +12,8 @@ namespace Rubaska.Core;
 /// An enemy. Movement and attack are delegated to behavior objects composed
 /// at spawn from the type's config ("movement" / "attack" keys, see
 /// <see cref="EnemyBehaviorRegistry"/>); this class keeps the shared state:
-/// health, animations, bounds, hit flash and the kill event. Pooled:
+/// health, animations, bounds and hit flash. Death is announced through an
+/// <see cref="EnemyKilled"/> event on the <see cref="EventBus"/>. Pooled:
 /// <see cref="Reset"/> re-initializes an instance for a (possibly different)
 /// enemy type.
 /// </summary>
@@ -35,8 +36,6 @@ class Enemy
 
     private bool isAlive;
     public bool IsAlive => isAlive;
-
-    public event EventHandler Killed;
 
     public bool IsRemovable => !isAlive && sprite.FrameIndex >= dieAnimation.FrameCount - 1;
 
@@ -161,7 +160,7 @@ class Enemy
         VisualYOffset = 0f;
         killedSound.Play();
         sprite.PlayAnimation(dieAnimation);
-        Killed?.Invoke(this, EventArgs.Empty);
+        EventBus.Raise(new EnemyKilled(Position, XpReward));
     }
 
     internal void PlayRunAnimation()

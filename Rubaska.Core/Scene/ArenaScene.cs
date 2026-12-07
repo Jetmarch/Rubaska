@@ -39,8 +39,6 @@ class ArenaScene
     private float _spawnTimer;
     private SpawnTimeline _spawnTimeline;
 
-    public CameraShakeOnPlayerDamageController camShakeOnPlayerDamaged { get; private set; }
-
     public Player Player => _player;
     public UpgradeManager Upgrades => _upgrades;
     public MissionConfig Mission { get; private set; }
@@ -62,7 +60,6 @@ class ArenaScene
         _weaponSystem.AddWeapon(character.StartingWeapon ?? DefaultStartingWeapon);
 
         _upgrades = new UpgradeManager(_player, _weaponSystem);
-        _upgrades.WorldSizeChanged += OnWorldSizeChanged;
 
         _camera = new Camera2D(viewport, new Rectangle(0, 0, (int)_upgrades.WorldWidth, (int)_upgrades.WorldHeight));
         _camera.LookaheadTime = CameraConstants.LookaheadTime;
@@ -79,18 +76,12 @@ class ArenaScene
             Neighbors = _neighborBuffer,
         };
 
-        _enemyPool = new ObjectPool<Enemy>(() =>
-        {
-            Enemy enemy = new Enemy(content);
-            enemy.Killed += OnEnemyKilled;
-            return enemy;
-        }, prewarmCount: 8);
+        _enemyPool = new ObjectPool<Enemy>(() => new Enemy(content), prewarmCount: 8);
 
         _enemies = new List<Enemy>();
 
         _spawnTimeline = new SpawnTimeline();
         _spawnTimeline.Configure(mission.Spawner);
-        _spawnTimeline.SpawnRequested += OnSpawnRequested;
 
         _camera.Target = _player.Position;
         _camera.Position = _player.Position - viewSize / 2f;
@@ -104,7 +95,19 @@ class ArenaScene
         _debugOverlay = new ArenaDebugOverlay(_grid, _flowField, _enemies, _spawnTimeline, viewSize);
         _debugOverlay.LoadContent(content);
 
-        camShakeOnPlayerDamaged = new CameraShakeOnPlayerDamageController(_player, _camera);
+        EventBus.Subscribe<EnemyKilled>(OnEnemyKilled);
+        EventBus.Subscribe<PlayerDamaged>(OnPlayerDamaged);
+        EventBus.Subscribe<SpawnRequest>(OnSpawnRequested);
+        EventBus.Subscribe<WorldSizeChanged>(OnWorldSizeChanged);
+    }
+
+    /// <summary>Removes this scene's EventBus subscriptions; call before the scene is dropped.</summary>
+    public void Unload()
+    {
+        EventBus.Unsubscribe<EnemyKilled>(OnEnemyKilled);
+        EventBus.Unsubscribe<PlayerDamaged>(OnPlayerDamaged);
+        EventBus.Unsubscribe<SpawnRequest>(OnSpawnRequested);
+        EventBus.Unsubscribe<WorldSizeChanged>(OnWorldSizeChanged);
     }
 
     public void Update(GameTime gameTime, InputState inputState)
@@ -158,12 +161,12 @@ class ArenaScene
         _debugOverlay.Update(inputState);
     }
 
-    private void OnWorldSizeChanged(object sender, EventArgs e)
+    private void OnWorldSizeChanged(WorldSizeChanged evt)
     {
-        _grid = new WorldGrid((int)_upgrades.WorldWidth, (int)_upgrades.WorldHeight, ArenaConstants.PathGridCellSize);
+        _grid = new WorldGrid((int)evt.Width, (int)evt.Height, ArenaConstants.PathGridCellSize);
         _flowField = new FlowField(_grid);
         _debugOverlay.SetField(_grid, _flowField);
-        _camera.WorldBounds = new Rectangle(0, 0, (int)_upgrades.WorldWidth, (int)_upgrades.WorldHeight);
+        _camera.WorldBounds = new Rectangle(0, 0, (int)evt.Width, (int)evt.Height);
     }
 
     private void UpdateSpawner(GameTime gameTime)
@@ -184,7 +187,7 @@ class ArenaScene
             SpawnEnemy(GetSpawnPosition(ArenaConstants.EnemySpawnRingRadius), PickEnemyType());
     }
 
-    private void OnSpawnRequested(object sender, SpawnRequest request)
+    private void OnSpawnRequested(SpawnRequest request)
     {
         float ringRadius = request.RingRadius ?? ArenaConstants.EnemySpawnRingRadius;
 
@@ -192,10 +195,14 @@ class ArenaScene
             SpawnEnemy(GetSpawnPosition(ringRadius), request.EnemyType);
     }
 
-    private void OnEnemyKilled(object sender, EventArgs e)
+    private void OnEnemyKilled(EnemyKilled evt)
     {
-        Enemy enemy = (Enemy)sender;
-        _experienceSystem.SpawnOrb(enemy.Position, enemy.XpReward);
+        _experienceSystem.SpawnOrb(evt.Position, evt.XpReward);
+    }
+
+    private void OnPlayerDamaged(PlayerDamaged evt)
+    {
+        _camera.Shake(CameraConstants.DamageShakeIntensity);
     }
 
     private void SpawnEnemy(Vector2 position, string enemyType)

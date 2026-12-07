@@ -37,12 +37,7 @@ class Player
     public float ExperienceToNextLevel => GameConfig.Experience.BaseXpToLevel
         + GameConfig.Experience.XpPerLevel * (Level - 1);
 
-    public event EventHandler Damaged;
-    public event EventHandler Died;
-    public event EventHandler LeveledUp;
-
     public Vector2 Position { get; set; }
-
     public Vector2 Velocity { get; private set; }
 
     public PlayerStats Stats { get; } = new PlayerStats();
@@ -185,7 +180,7 @@ class Player
             return;
 
         Health -= damage;
-        Damaged?.Invoke(this, EventArgs.Empty);
+        EventBus.Raise(new PlayerDamaged(damage));
         if (Health <= 0)
         {
             Health = 0;
@@ -211,7 +206,7 @@ class Player
         {
             Experience -= ExperienceToNextLevel;
             Level++;
-            LeveledUp?.Invoke(this, EventArgs.Empty);
+            EventBus.Raise(new PlayerLeveledUp(Level));
         }
     }
 
@@ -220,7 +215,7 @@ class Player
         isAlive = false;
         killedSound.Play();
         sprite.PlayAnimation(dieAnimation);
-        Died?.Invoke(this, EventArgs.Empty);
+        EventBus.Raise(new PlayerDied());
     }
 
     internal void PowerUp()
