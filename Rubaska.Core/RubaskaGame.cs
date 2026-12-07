@@ -161,6 +161,8 @@ namespace Rubaska.Core
             }
 
             base.Update(gameTime);
+
+            EventBus.Flush();
         }
 
         /// <summary>
