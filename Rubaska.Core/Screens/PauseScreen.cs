@@ -16,15 +16,29 @@ class PauseScreen : MenuScreen
     {
         // Create our menu entries.
         MenuEntry resumeGameMenuEntry = new MenuEntry(Resources.Resume);
+        MenuEntry settingsMenuEntry = new MenuEntry(Resources.Settings);
         MenuEntry quitGameMenuEntry = new MenuEntry(Resources.Quit);
 
         // Hook up menu event handlers.
         resumeGameMenuEntry.Selected += OnCancel;
+        settingsMenuEntry.Selected += SettingsMenuEntrySelected;
         quitGameMenuEntry.Selected += QuitGameMenuEntrySelected;
 
         // Add entries to the menu.
         MenuEntries.Add(resumeGameMenuEntry);
+        MenuEntries.Add(settingsMenuEntry);
         MenuEntries.Add(quitGameMenuEntry);
+    }
+
+    /// <summary>
+    /// Event handler for when the Settings menu entry is selected. Opens the settings
+    /// screen on top of the pause menu; closing it returns here.
+    /// </summary>
+    /// <param name="sender">The source of the event.</param>
+    /// <param name="e">The <see cref="PlayerIndexEventArgs"/> instance containing the event data.</param>
+    private void SettingsMenuEntrySelected(object sender, PlayerIndexEventArgs e)
+    {
+        ScreenManager.AddScreen(new SettingsScreen(), ControllingPlayer);
     }
 
     /// <summary>

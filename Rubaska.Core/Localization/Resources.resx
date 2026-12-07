@@ -297,4 +297,58 @@
   <data name="ProjectileSpeed" xml:space="preserve">
     <value>Projectile Speed</value>
   </data>
+  <data name="SettingsTabGame" xml:space="preserve">
+    <value>Game</value>
+  </data>
+  <data name="SettingsTabSound" xml:space="preserve">
+    <value>Sound</value>
+  </data>
+  <data name="SettingsTabControls" xml:space="preserve">
+    <value>Controls</value>
+  </data>
+  <data name="MasterVolume" xml:space="preserve">
+    <value>Master Volume</value>
+  </data>
+  <data name="MusicVolume" xml:space="preserve">
+    <value>Music Volume</value>
+  </data>
+  <data name="SfxVolume" xml:space="preserve">
+    <value>Effects Volume</value>
+  </data>
+  <data name="MuteMusic" xml:space="preserve">
+    <value>Mute Music</value>
+  </data>
+  <data name="MuteSfx" xml:space="preserve">
+    <value>Mute Effects</value>
+  </data>
+  <data name="PressAnyKey" xml:space="preserve">
+    <value>Press any key...</value>
+  </data>
+  <data name="GamepadFixedHint" xml:space="preserve">
+    <value>Gamepad controls are fixed and cannot be remapped.</value>
+  </data>
+  <data name="ResetBindings" xml:space="preserve">
+    <value>Reset to Defaults</value>
+  </data>
+  <data name="ActionMoveUp" xml:space="preserve">
+    <value>Move Up</value>
+  </data>
+  <data name="ActionMoveDown" xml:space="preserve">
+    <value>Move Down</value>
+  </data>
+  <data name="ActionMoveLeft" xml:space="preserve">
+    <value>Move Left</value>
+  </data>
+  <data name="ActionMoveRight" xml:space="preserve">
+    <value>Move Right</value>
+  </data>
+  <data name="ActionConfirm" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="ActionCancel" xml:space="preserve">
+    <value>Cancel / Back</value>
+  </data>
+  <data name="ActionPause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
 </root>

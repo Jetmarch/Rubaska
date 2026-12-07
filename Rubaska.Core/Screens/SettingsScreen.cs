@@ -1,105 +1,138 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Gum;
+using Gum.Forms.Controls;
+using Gum.GueDeriving;
 using Rubaska.Core.Effects;
+using Rubaska.Core.Inputs;
 using Rubaska.Core.Localization;
 using Rubaska.Core.Settings;
 using Rubaska.ScreenManagers;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
 
 namespace Rubaska.Screens;
 
 /// <summary>
-/// The settings screen is brought up over the top of the main menu
-/// screen, and gives the user a chance to configure the game
-/// in various hopefully useful ways.
+/// The settings screen is brought up over the top of the main menu screen or the pause
+/// menu, and lets the user configure game, sound, and controls options. The UI is built
+/// with Gum (code-only, built-in V3 visuals) and renders in the same 800x480 virtual
+/// resolution as the rest of the game.
 /// </summary>
-class SettingsScreen : MenuScreen
+class SettingsScreen : GameScreen
 {
-    private MenuEntry fullscreenMenuEntry;
-    private MenuEntry languageMenuEntry;
-    private MenuEntry particleEffectMenuEntry;
-    private MenuEntry backMenuEntry;
-    private static List<CultureInfo> languages;
-    private static int currentLanguage = 0;
+    private Panel rootPanel;
+    private Label titleLabel;
+
+    private ToggleButton gameTab;
+    private ToggleButton soundTab;
+    private ToggleButton controlsTab;
+    private readonly List<ToggleButton> tabButtons = new List<ToggleButton>();
+    private readonly List<Panel> tabPages = new List<Panel>();
+
+    // Game tab
+    private Button fullscreenButton;
+    private Button languageButton;
+    private Button particleEffectButton;
+
+    // Sound tab
+    private Slider masterVolumeSlider;
+    private Slider musicVolumeSlider;
+    private Slider sfxVolumeSlider;
+    private Label masterVolumeValueLabel;
+    private Label musicVolumeValueLabel;
+    private Label sfxVolumeValueLabel;
+    private ToggleButton muteMusicToggle;
+    private ToggleButton muteSfxToggle;
+
+    // Controls tab
+    private Label gamepadHintLabel;
+    private Button resetBindingsButton;
+    private readonly Dictionary<InputAction, Button> bindingButtons = new Dictionary<InputAction, Button>();
+
+    private Button backButton;
 
     private GraphicsDeviceManager gdm;
+    private SettingsManager<RubaskaSettings> settingsManager;
+    private ParticleManager particleManager;
 
+    private List<CultureInfo> languages;
+    private int currentLanguage;
     private static ParticleEffectType currentParticleEffect = ParticleEffectType.Fireworks;
+
+    private InputAction? capturingAction;
+    private bool skipCaptureFrame;
+
+    private bool syncingControls;
+
     /// <summary>
     /// Gets the currently selected particle effect type.
     /// </summary>
     public static ParticleEffectType CurrentParticleEffect { get => currentParticleEffect; }
 
-    private SettingsManager<RubaskaSettings> settingsManager;
-    private ParticleManager particleManager;
-
     /// <summary>
     /// Initializes a new instance of the <see cref="SettingsScreen"/> class.
     /// </summary>
     public SettingsScreen()
-        : base(Resources.Settings)
     {
-        List<CultureInfo> cultures = LocalizationManager.GetSupportedCultures();
-        languages = new List<CultureInfo>();
-        for (int i = 0; i < cultures.Count; i++)
-        {
-            languages.Add(cultures[i]);
-        }
-
-        // Create our menu entries.
-        fullscreenMenuEntry = new MenuEntry(string.Empty);
-        languageMenuEntry = new MenuEntry(string.Empty);
-        particleEffectMenuEntry = new MenuEntry(string.Empty);
-        backMenuEntry = new MenuEntry(string.Empty);
-
-        // Hook up menu event handlers.
-        fullscreenMenuEntry.Selected += FullScreenMenuEntrySelected;
-        languageMenuEntry.Selected += LanguageMenuEntrySelected;
-        particleEffectMenuEntry.Selected += ParticleEffectMenuEntrySelected;
-        backMenuEntry.Selected += OnCancel;
-
-        // Add entries to the menu.
-        MenuEntries.Add(fullscreenMenuEntry);
-        MenuEntries.Add(languageMenuEntry);
-        MenuEntries.Add(particleEffectMenuEntry);
-        MenuEntries.Add(backMenuEntry);
+        IsPopup = true;
+        TransitionOnTime = TimeSpan.Zero;
+        TransitionOffTime = TimeSpan.Zero;
     }
 
     /// <summary>
-    /// Loads content for the settings screen, including lazy loading services and setting initial values.
+    /// Loads content for the settings screen, builds the Gum UI, and sets initial values.
     /// </summary>
     public override void LoadContent()
     {
         base.LoadContent();
 
-        // Lazy Load some things
         gdm ??= ScreenManager.Game.Services.GetService<GraphicsDeviceManager>();
-
         settingsManager ??= ScreenManager.Game.Services.GetService<SettingsManager<RubaskaSettings>>();
-
-        settingsManager.Settings.PropertyChanged += (s, e) =>
-        {
-            SetLanguageText();
-
-            settingsManager.Save();
-        };
-
-        currentLanguage = settingsManager.Settings.Language;
-        currentParticleEffect = settingsManager.Settings.ParticleEffect;
-        gdm.IsFullScreen = settingsManager.Settings.FullScreen;
-
-        SetLanguageText();
-
         particleManager ??= ScreenManager.Game.Services.GetService<ParticleManager>();
+
+        List<CultureInfo> cultures = LocalizationManager.GetSupportedCultures();
+        languages = new List<CultureInfo>(cultures);
+        currentLanguage = settingsManager.Settings.Language;
+        if (currentLanguage < 0 || currentLanguage >= languages.Count)
+        {
+            currentLanguage = 0;
+        }
+        currentParticleEffect = settingsManager.Settings.ParticleEffect;
+
+        settingsManager.Settings.PropertyChanged += SettingsPropertyChanged;
+
+        BuildUi();
+        SelectTab(0);
+        RefreshTexts();
+
+        gameTab.IsFocused = true;
+    }
+
+    /// <summary>
+    /// Unloads content and removes the Gum UI from the root.
+    /// </summary>
+    public override void UnloadContent()
+    {
+        settingsManager.Settings.PropertyChanged -= SettingsPropertyChanged;
+        capturingAction = null;
+
+        if (rootPanel != null)
+        {
+            FrameworkElementExt.RemoveFromRoot(rootPanel);
+            rootPanel = null;
+        }
+
+        tabButtons.Clear();
+        tabPages.Clear();
+        bindingButtons.Clear();
     }
 
     /// <summary>
     /// Updates the settings screen, including particle effects.
     /// </summary>
-    /// <param name="gameTime">Provides a snapshot of timing values.</param>
-    /// <param name="otherScreenHasFocus">Indicates whether another screen has focus.</param>
-    /// <param name="coveredByOtherScreen">Indicates whether the screen is covered by another screen.</param>
     public override void Update(GameTime gameTime, bool otherScreenHasFocus, bool coveredByOtherScreen)
     {
         base.Update(gameTime, otherScreenHasFocus, coveredByOtherScreen);
@@ -108,9 +141,58 @@ class SettingsScreen : MenuScreen
     }
 
     /// <summary>
-    /// Draws the settings screen, including particle effects.
+    /// Handles input: binding capture on the controls tab, Esc to close the screen.
     /// </summary>
-    /// <param name="gameTime">Provides a snapshot of timing values.</param>
+    public override void HandleInput(GameTime gameTime, InputState inputState)
+    {
+        if (capturingAction.HasValue)
+        {
+            if (skipCaptureFrame)
+            {
+                // The key press that started the capture must not bind itself.
+                skipCaptureFrame = false;
+                return;
+            }
+
+            Keys[] pressed = inputState.CurrentKeyboardStates[0].GetPressedKeys();
+            Keys[] previouslyPressed = inputState.LastKeyboardStates[0].GetPressedKeys();
+
+            foreach (Keys key in pressed)
+            {
+                if (Array.IndexOf(previouslyPressed, key) >= 0)
+                {
+                    continue;
+                }
+
+                if (key == Keys.Escape)
+                {
+                    capturingAction = null;
+                    RefreshBindingTexts();
+                    return;
+                }
+
+                InputBindings.Set(capturingAction.Value, key);
+                settingsManager.Save();
+                capturingAction = null;
+                RefreshBindingTexts();
+                return;
+            }
+
+            // While capturing, swallow all other input (including Esc-to-close).
+            return;
+        }
+
+        base.HandleInput(gameTime, inputState);
+
+        if (inputState.IsMenuCancel(ControllingPlayer, out _))
+        {
+            ExitScreen();
+        }
+    }
+
+    /// <summary>
+    /// Draws the particle preview behind the Gum UI.
+    /// </summary>
     public override void Draw(GameTime gameTime)
     {
         SpriteBatch spriteBatch = ScreenManager.SpriteBatch;
@@ -120,49 +202,344 @@ class SettingsScreen : MenuScreen
         particleManager.Draw(spriteBatch);
 
         spriteBatch.End();
-
-        base.Draw(gameTime);
     }
 
-    /// <summary>
-    /// Fills in the latest values for the options screen menu text.
-    /// </summary>
-    private void SetLanguageText()
+    private void SettingsPropertyChanged(object sender, EventArgs e)
     {
-        fullscreenMenuEntry.Text = string.Format(Resources.DisplayMode, gdm.IsFullScreen ? Resources.FullScreen : Resources.Windowed);
+        RefreshTexts();
+        settingsManager.Save();
+    }
+
+    private void BuildUi()
+    {
+        const float pageX = 60;
+        const float pageY = 106;
+        const float pageWidth = 680;
+        const float pageHeight = 334;
+
+        rootPanel = new Panel
+        {
+            Width = ScreenManager.BASE_BUFFER_WIDTH,
+            Height = ScreenManager.BASE_BUFFER_HEIGHT,
+        };
+        rootPanel.AddToRoot();
+
+        var dimRectangle = new RectangleRuntime
+        {
+            Width = ScreenManager.BASE_BUFFER_WIDTH,
+            Height = ScreenManager.BASE_BUFFER_HEIGHT,
+            FillColor = new Color(0, 0, 0, 190),
+            IsFilled = true,
+        };
+        rootPanel.AddChild(dimRectangle);
+
+        titleLabel = new Label
+        {
+            X = 0,
+            Y = 14,
+            Width = ScreenManager.BASE_BUFFER_WIDTH,
+            Height = 40,
+        };
+        if (titleLabel.TextComponent is TextRuntime titleText)
+        {
+            titleText.HorizontalAlignment = RenderingLibrary.Graphics.HorizontalAlignment.Center;
+        }
+        rootPanel.AddChild(titleLabel);
+
+        gameTab = CreateTab(Resources.SettingsTabGame);
+        soundTab = CreateTab(Resources.SettingsTabSound);
+        controlsTab = CreateTab(Resources.SettingsTabControls);
+
+        var gamePage = new Panel { X = pageX, Y = pageY, Width = pageWidth, Height = pageHeight };
+        var soundPage = new Panel { X = pageX, Y = pageY, Width = pageWidth, Height = pageHeight };
+        var controlsPage = new Panel { X = pageX, Y = pageY, Width = pageWidth, Height = pageHeight };
+        rootPanel.AddChild(gamePage);
+        rootPanel.AddChild(soundPage);
+        rootPanel.AddChild(controlsPage);
+        tabPages.Add(gamePage);
+        tabPages.Add(soundPage);
+        tabPages.Add(controlsPage);
+
+        BuildGamePage(gamePage);
+        BuildSoundPage(soundPage);
+        BuildControlsPage(controlsPage);
+
+        backButton = new Button
+        {
+            X = 320,
+            Y = 446,
+            Width = 160,
+            Height = 30,
+        };
+        backButton.Click += (s, e) => ExitScreen();
+        rootPanel.AddChild(backButton);
+    }
+
+    private ToggleButton CreateTab(string text)
+    {
+        int index = tabButtons.Count;
+
+        var tab = new ToggleButton
+        {
+            X = 120 + index * 190,
+            Y = 62,
+            Width = 180,
+            Height = 38,
+        };
+        tab.Click += (s, e) => SelectTab(index);
+        rootPanel.AddChild(tab);
+        tabButtons.Add(tab);
+        return tab;
+    }
+
+    private void BuildGamePage(Panel page)
+    {
+        fullscreenButton = new Button
+        {
+            X = 130,
+            Y = 40,
+            Width = 420,
+            Height = 40,
+        };
+        fullscreenButton.Click += (s, e) => ToggleFullscreen();
+        page.AddChild(fullscreenButton);
+
+        languageButton = new Button
+        {
+            X = 130,
+            Y = 130,
+            Width = 420,
+            Height = 40,
+        };
+        languageButton.Click += (s, e) => CycleLanguage();
+        page.AddChild(languageButton);
+
+        particleEffectButton = new Button
+        {
+            X = 130,
+            Y = 220,
+            Width = 420,
+            Height = 40,
+        };
+        particleEffectButton.Click += (s, e) => CycleParticleEffect();
+        page.AddChild(particleEffectButton);
+    }
+
+    private void BuildSoundPage(Panel page)
+    {
+        masterVolumeSlider = CreateVolumeRow(page, 20, Resources.MasterVolume, out masterVolumeValueLabel);
+        musicVolumeSlider = CreateVolumeRow(page, 70, Resources.MusicVolume, out musicVolumeValueLabel);
+        sfxVolumeSlider = CreateVolumeRow(page, 120, Resources.SfxVolume, out sfxVolumeValueLabel);
+
+        muteMusicToggle = new ToggleButton
+        {
+            X = 90,
+            Y = 210,
+            Width = 240,
+            Height = 40,
+        };
+        muteMusicToggle.Checked += (s, e) => settingsManager.Settings.MusicMuted = true;
+        muteMusicToggle.Unchecked += (s, e) => settingsManager.Settings.MusicMuted = false;
+        page.AddChild(muteMusicToggle);
+
+        muteSfxToggle = new ToggleButton
+        {
+            X = 350,
+            Y = 210,
+            Width = 240,
+            Height = 40,
+        };
+        muteSfxToggle.Checked += (s, e) => settingsManager.Settings.SfxMuted = true;
+        muteSfxToggle.Unchecked += (s, e) => settingsManager.Settings.SfxMuted = false;
+        page.AddChild(muteSfxToggle);
+
+        syncingControls = true;
+        masterVolumeSlider.Value = (int)(settingsManager.Settings.MasterVolume * 100);
+        musicVolumeSlider.Value = (int)(settingsManager.Settings.MusicVolume * 100);
+        sfxVolumeSlider.Value = (int)(settingsManager.Settings.SfxVolume * 100);
+        muteMusicToggle.IsChecked = settingsManager.Settings.MusicMuted;
+        muteSfxToggle.IsChecked = settingsManager.Settings.SfxMuted;
+        syncingControls = false;
+
+        masterVolumeSlider.ValueChanged += (s, e) =>
+        {
+            if (!syncingControls)
+            {
+                settingsManager.Settings.MasterVolume = (float)masterVolumeSlider.Value / 100f;
+            }
+        };
+        musicVolumeSlider.ValueChanged += (s, e) =>
+        {
+            if (!syncingControls)
+            {
+                settingsManager.Settings.MusicVolume = (float)musicVolumeSlider.Value / 100f;
+            }
+        };
+        sfxVolumeSlider.ValueChanged += (s, e) =>
+        {
+            if (!syncingControls)
+            {
+                settingsManager.Settings.SfxVolume = (float)sfxVolumeSlider.Value / 100f;
+            }
+        };
+    }
+
+    private Slider CreateVolumeRow(Panel page, float y, string labelText, out Label valueLabel)
+    {
+        var label = new Label
+        {
+            X = 40,
+            Y = y,
+            Width = 220,
+            Height = 36,
+            Text = labelText,
+        };
+        page.AddChild(label);
+
+        var slider = new Slider
+        {
+            X = 270,
+            Y = y,
+            Width = 300,
+            Height = 36,
+            Minimum = 0,
+            Maximum = 100,
+        };
+        page.AddChild(slider);
+
+        valueLabel = new Label
+        {
+            X = 585,
+            Y = y,
+            Width = 70,
+            Height = 36,
+        };
+        page.AddChild(valueLabel);
+
+        return slider;
+    }
+
+    private void BuildControlsPage(Panel page)
+    {
+        float y = 6;
+        foreach (InputAction action in Enum.GetValues<InputAction>())
+        {
+            var label = new Label
+            {
+                X = 100,
+                Y = y,
+                Width = 280,
+                Height = 34,
+                Text = InputBindings.GetDisplayName(action),
+            };
+            page.AddChild(label);
+
+            var button = new Button
+            {
+                X = 400,
+                Y = y,
+                Width = 200,
+                Height = 34,
+            };
+            InputAction captured = action;
+            button.Click += (s, e) => StartCapture(captured);
+            page.AddChild(button);
+            bindingButtons[action] = button;
+
+            y += 36;
+        }
+
+        gamepadHintLabel = new Label
+        {
+            X = 100,
+            Y = y + 4,
+            Width = 480,
+            Height = 24,
+        };
+        page.AddChild(gamepadHintLabel);
+
+        resetBindingsButton = new Button
+        {
+            X = 240,
+            Y = y + 34,
+            Width = 200,
+            Height = 32,
+        };
+        resetBindingsButton.Click += (s, e) =>
+        {
+            InputBindings.ResetToDefaults();
+            settingsManager.Save();
+            RefreshBindingTexts();
+        };
+        page.AddChild(resetBindingsButton);
+    }
+
+    private void StartCapture(InputAction action)
+    {
+        capturingAction = action;
+        skipCaptureFrame = true;
+        bindingButtons[action].Text = Resources.PressAnyKey;
+    }
+
+    private void SelectTab(int index)
+    {
+        for (int i = 0; i < tabButtons.Count; i++)
+        {
+            tabButtons[i].IsChecked = i == index;
+            tabPages[i].IsVisible = i == index;
+        }
+    }
+
+    private void RefreshTexts()
+    {
+        titleLabel.Text = Resources.Settings;
+
+        gameTab.Text = Resources.SettingsTabGame;
+        soundTab.Text = Resources.SettingsTabSound;
+        controlsTab.Text = Resources.SettingsTabControls;
+
+        fullscreenButton.Text = string.Format(Resources.DisplayMode,
+            gdm.IsFullScreen ? Resources.FullScreen : Resources.Windowed);
 
         var selectedLanguage = languages[currentLanguage].DisplayName;
         if (selectedLanguage.Contains("Invariant"))
         {
             selectedLanguage = Resources.English;
         }
-        languageMenuEntry.Text = Resources.Language + selectedLanguage;
+        languageButton.Text = Resources.Language + selectedLanguage;
 
-        particleEffectMenuEntry.Text = Resources.ParticleEffect + currentParticleEffect;
+        particleEffectButton.Text = Resources.ParticleEffect + currentParticleEffect;
 
-        backMenuEntry.Text = Resources.Back;
+        muteMusicToggle.Text = Resources.MuteMusic;
+        muteSfxToggle.Text = Resources.MuteSfx;
 
-        Title = Resources.Settings;
+        masterVolumeValueLabel.Text = ((int)masterVolumeSlider.Value).ToString();
+        musicVolumeValueLabel.Text = ((int)musicVolumeSlider.Value).ToString();
+        sfxVolumeValueLabel.Text = ((int)sfxVolumeSlider.Value).ToString();
+
+        gamepadHintLabel.Text = Resources.GamepadFixedHint;
+        resetBindingsButton.Text = Resources.ResetBindings;
+
+        backButton.Text = Resources.Back;
+
+        RefreshBindingTexts();
     }
 
-    /// <summary>
-    /// Event handler for when the Fullscreen menu entry is selected.
-    /// </summary>
-    /// <param name="sender">The source of the event.</param>
-    /// <param name="e">The <see cref="PlayerIndexEventArgs"/> instance containing the event data.</param>
-    private void FullScreenMenuEntrySelected(object sender, PlayerIndexEventArgs e)
+    private void RefreshBindingTexts()
+    {
+        foreach (var pair in bindingButtons)
+        {
+            pair.Value.Text = InputBindings.Get(pair.Key).ToString();
+        }
+    }
+
+    private void ToggleFullscreen()
     {
         gdm.ToggleFullScreen();
-
         settingsManager.Settings.FullScreen = gdm.IsFullScreen;
     }
 
-    /// <summary>
-    /// Event handler for when the Language menu entry is selected.
-    /// </summary>
-    /// <param name="sender">The source of the event.</param>
-    /// <param name="e">The <see cref="PlayerIndexEventArgs"/> instance containing the event data.</param>
-    private void LanguageMenuEntrySelected(object sender, PlayerIndexEventArgs e)
+    private void CycleLanguage()
     {
         currentLanguage = (currentLanguage + 1) % languages.Count;
 
@@ -172,12 +549,7 @@ class SettingsScreen : MenuScreen
         settingsManager.Settings.Language = currentLanguage;
     }
 
-    /// <summary>
-    /// Event handler for when the Particle menu entry is selected.
-    /// </summary>
-    /// <param name="sender">The source of the event.</param>
-    /// <param name="e">The <see cref="PlayerIndexEventArgs"/> instance containing the event data.</param>
-    private void ParticleEffectMenuEntrySelected(object sender, PlayerIndexEventArgs e)
+    private void CycleParticleEffect()
     {
         currentParticleEffect++;
 
@@ -188,6 +560,6 @@ class SettingsScreen : MenuScreen
 
         settingsManager.Settings.ParticleEffect = currentParticleEffect;
 
-        particleManager.Emit(100, currentParticleEffect);  // Emit 100 particles
+        particleManager.Emit(100, currentParticleEffect);
     }
 }

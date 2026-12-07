@@ -149,13 +149,13 @@ class Player
 
         KeyboardState keyboard = inputState.CurrentKeyboardStates[0];
 
-        if (keyboard.IsKeyDown(Keys.A) || keyboard.IsKeyDown(Keys.Left) || gamePad.IsButtonDown(Buttons.DPadLeft))
+        if (keyboard.IsKeyDown(InputBindings.Get(InputAction.MoveLeft)) || keyboard.IsKeyDown(Keys.Left) || gamePad.IsButtonDown(Buttons.DPadLeft))
             movement.X = -1.0f;
-        if (keyboard.IsKeyDown(Keys.D) || keyboard.IsKeyDown(Keys.Right) || gamePad.IsButtonDown(Buttons.DPadRight))
+        if (keyboard.IsKeyDown(InputBindings.Get(InputAction.MoveRight)) || keyboard.IsKeyDown(Keys.Right) || gamePad.IsButtonDown(Buttons.DPadRight))
             movement.X = 1.0f;
-        if (keyboard.IsKeyDown(Keys.W) || keyboard.IsKeyDown(Keys.Up) || gamePad.IsButtonDown(Buttons.DPadUp))
+        if (keyboard.IsKeyDown(InputBindings.Get(InputAction.MoveUp)) || keyboard.IsKeyDown(Keys.Up) || gamePad.IsButtonDown(Buttons.DPadUp))
             movement.Y = -1.0f;
-        if (keyboard.IsKeyDown(Keys.S) || keyboard.IsKeyDown(Keys.Down) || gamePad.IsButtonDown(Buttons.DPadDown))
+        if (keyboard.IsKeyDown(InputBindings.Get(InputAction.MoveDown)) || keyboard.IsKeyDown(Keys.Down) || gamePad.IsButtonDown(Buttons.DPadDown))
             movement.Y = 1.0f;
     }
 

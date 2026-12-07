@@ -297,4 +297,58 @@
   <data name="ProjectileSpeed" xml:space="preserve">
     <value>Velocidad de proyectiles</value>
   </data>
+  <data name="SettingsTabGame" xml:space="preserve">
+    <value>Juego</value>
+  </data>
+  <data name="SettingsTabSound" xml:space="preserve">
+    <value>Sonido</value>
+  </data>
+  <data name="SettingsTabControls" xml:space="preserve">
+    <value>Controles</value>
+  </data>
+  <data name="MasterVolume" xml:space="preserve">
+    <value>Volumen general</value>
+  </data>
+  <data name="MusicVolume" xml:space="preserve">
+    <value>Volumen de la música</value>
+  </data>
+  <data name="SfxVolume" xml:space="preserve">
+    <value>Volumen de los efectos</value>
+  </data>
+  <data name="MuteMusic" xml:space="preserve">
+    <value>Silenciar música</value>
+  </data>
+  <data name="MuteSfx" xml:space="preserve">
+    <value>Silenciar efectos</value>
+  </data>
+  <data name="PressAnyKey" xml:space="preserve">
+    <value>Pulse cualquier tecla...</value>
+  </data>
+  <data name="GamepadFixedHint" xml:space="preserve">
+    <value>Los controles del mando son fijos y no se pueden reasignar.</value>
+  </data>
+  <data name="ResetBindings" xml:space="preserve">
+    <value>Restablecer valores</value>
+  </data>
+  <data name="ActionMoveUp" xml:space="preserve">
+    <value>Mover arriba</value>
+  </data>
+  <data name="ActionMoveDown" xml:space="preserve">
+    <value>Mover abajo</value>
+  </data>
+  <data name="ActionMoveLeft" xml:space="preserve">
+    <value>Mover izquierda</value>
+  </data>
+  <data name="ActionMoveRight" xml:space="preserve">
+    <value>Mover derecha</value>
+  </data>
+  <data name="ActionConfirm" xml:space="preserve">
+    <value>Confirmar</value>
+  </data>
+  <data name="ActionCancel" xml:space="preserve">
+    <value>Cancelar / Volver</value>
+  </data>
+  <data name="ActionPause" xml:space="preserve">
+    <value>Pausa</value>
+  </data>
 </root>

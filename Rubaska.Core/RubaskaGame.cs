@@ -1,14 +1,19 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Gum;
+using Gum.Forms;
+using Gum.Forms.Controls;
 using Rubaska.Core.Config;
 using Rubaska.Core.Effects;
+using Rubaska.Core.Inputs;
 using Rubaska.Core.Localization;
 using Rubaska.Core.Settings;
 using Rubaska.ScreenManagers;
 using Rubaska.Screens;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using RenderingLibrary;
 
 namespace Rubaska.Core
 {
@@ -90,6 +95,13 @@ namespace Rubaska.Core
             settingsManager = new SettingsManager<RubaskaSettings>(storage);
             Services.AddService(typeof(SettingsManager<RubaskaSettings>), settingsManager);
 
+            // Rebindable input actions read their custom bindings from the loaded settings.
+            InputBindings.Initialize(settingsManager.Settings);
+
+            // Apply audio settings now and whenever they change later.
+            AudioSettingsApplier.Apply(settingsManager.Settings);
+            settingsManager.Settings.PropertyChanged += (s, e) => AudioSettingsApplier.Apply(settingsManager.Settings);
+
             leaderboardManager = new SettingsManager<RubaskaLeaderboard>(storage);
             Services.AddService(typeof(SettingsManager<RubaskaLeaderboard>), leaderboardManager);
 
@@ -121,9 +133,67 @@ namespace Rubaska.Core
             var selectedLanguage = languages[settingsManager.Settings.Language].Name;
             LocalizationManager.SetCulture(selectedLanguage);
 
+            // Initialize Gum (code-only, built-in V3 visuals) on the same 800x480 virtual
+            // resolution the rest of the game renders at.
+            var gum = GumService.Default;
+            gum.Initialize(this, DefaultVisualsVersion.V3);
+            gum.CanvasWidth = ScreenManager.BASE_BUFFER_WIDTH;
+            gum.CanvasHeight = ScreenManager.BASE_BUFFER_HEIGHT;
+            gum.UseKeyboardDefaults();
+            gum.UseGamepadDefaults();
+
             // Add background and main menu screens.
             screenManager.AddScreen(new BackgroundScreen(), null);
             screenManager.AddScreen(new MainMenuScreen(), null);
+        }
+
+        /// <summary>
+        /// Updates the Gum camera so Gum UI is letterboxed exactly like the game content,
+        /// then lets Gum process input and animations, then updates the game components.
+        /// </summary>
+        protected override void Update(GameTime gameTime)
+        {
+            SyncGumCamera();
+
+            if (GumService.Default.IsInitialized)
+            {
+                GumService.Default.Update(gameTime);
+            }
+
+            base.Update(gameTime);
+        }
+
+        /// <summary>
+        /// Draws the game components (screens) followed by the Gum UI on top.
+        /// </summary>
+        protected override void Draw(GameTime gameTime)
+        {
+            base.Draw(gameTime);
+
+            if (GumService.Default.IsInitialized)
+            {
+                GumService.Default.Draw();
+            }
+        }
+
+        /// <summary>
+        /// Aligns the Gum camera with the ScreenManager's letterbox transformation so Gum UI
+        /// in 800x480 virtual units fills the same area as the scaled game content, and mouse
+        /// input maps back through the camera into virtual units.
+        /// </summary>
+        private void SyncGumCamera()
+        {
+            Matrix transformation = screenManager.GlobalTransformation;
+            float scale = transformation.M11;
+            if (scale <= 0)
+            {
+                return;
+            }
+
+            Camera camera = SystemManagers.Default.Renderer.Camera;
+            camera.Zoom = scale;
+            camera.X = -transformation.M41 / scale;
+            camera.Y = -transformation.M42 / scale;
         }
 
         /// <summary>

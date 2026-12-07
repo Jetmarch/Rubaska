@@ -596,5 +596,167 @@ namespace Rubaska.Core.Localization {
                 return ResourceManager.GetString("ProjectileSpeed", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel / Back.
+        /// </summary>
+        internal static string ActionCancel {
+            get {
+                return ResourceManager.GetString("ActionCancel", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Confirm.
+        /// </summary>
+        internal static string ActionConfirm {
+            get {
+                return ResourceManager.GetString("ActionConfirm", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Move Down.
+        /// </summary>
+        internal static string ActionMoveDown {
+            get {
+                return ResourceManager.GetString("ActionMoveDown", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Move Left.
+        /// </summary>
+        internal static string ActionMoveLeft {
+            get {
+                return ResourceManager.GetString("ActionMoveLeft", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Move Right.
+        /// </summary>
+        internal static string ActionMoveRight {
+            get {
+                return ResourceManager.GetString("ActionMoveRight", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Move Up.
+        /// </summary>
+        internal static string ActionMoveUp {
+            get {
+                return ResourceManager.GetString("ActionMoveUp", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Pause.
+        /// </summary>
+        internal static string ActionPause {
+            get {
+                return ResourceManager.GetString("ActionPause", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Gamepad controls are fixed and cannot be remapped..
+        /// </summary>
+        internal static string GamepadFixedHint {
+            get {
+                return ResourceManager.GetString("GamepadFixedHint", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Master Volume.
+        /// </summary>
+        internal static string MasterVolume {
+            get {
+                return ResourceManager.GetString("MasterVolume", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Mute Effects.
+        /// </summary>
+        internal static string MuteSfx {
+            get {
+                return ResourceManager.GetString("MuteSfx", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Mute Music.
+        /// </summary>
+        internal static string MuteMusic {
+            get {
+                return ResourceManager.GetString("MuteMusic", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Music Volume.
+        /// </summary>
+        internal static string MusicVolume {
+            get {
+                return ResourceManager.GetString("MusicVolume", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Press any key....
+        /// </summary>
+        internal static string PressAnyKey {
+            get {
+                return ResourceManager.GetString("PressAnyKey", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Reset to Defaults.
+        /// </summary>
+        internal static string ResetBindings {
+            get {
+                return ResourceManager.GetString("ResetBindings", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Controls.
+        /// </summary>
+        internal static string SettingsTabControls {
+            get {
+                return ResourceManager.GetString("SettingsTabControls", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Game.
+        /// </summary>
+        internal static string SettingsTabGame {
+            get {
+                return ResourceManager.GetString("SettingsTabGame", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Sound.
+        /// </summary>
+        internal static string SettingsTabSound {
+            get {
+                return ResourceManager.GetString("SettingsTabSound", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Effects Volume.
+        /// </summary>
+        internal static string SfxVolume {
+            get {
+                return ResourceManager.GetString("SfxVolume", resourceCulture);
+            }
+        }
     }
 }
