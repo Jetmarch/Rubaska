@@ -106,6 +106,28 @@ class UpgradeManager
     }
 
     /// <summary>
+    /// Picks upgrade choices like <see cref="GetChoices"/> and rolls a shape
+    /// from the Config/shapes.json pool for each card. The shape falls back to
+    /// a single cell when the pool is empty.
+    /// </summary>
+    public UpgradeOffer[] GetOffers(int count)
+    {
+        UpgradeDefinition[] choices = GetChoices(count);
+        UpgradeOffer[] offers = new UpgradeOffer[choices.Length];
+
+        for (int i = 0; i < choices.Length; i++)
+            offers[i] = new UpgradeOffer(choices[i], RollShape());
+
+        return offers;
+    }
+
+    private UpgradeShape RollShape()
+    {
+        IReadOnlyList<UpgradeShape> pool = GameConfig.Shapes;
+        return pool.Count > 0 ? pool[random.Next(pool.Count)] : UpgradeShape.Single;
+    }
+
+    /// <summary>
     /// Applies one pick of the upgrade through its registered effect handler.
     /// An upgrade whose effect key has no handler is ignored (and not counted
     /// as taken), so a bad entry in upgrades.json cannot break a run.

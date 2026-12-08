@@ -264,6 +264,15 @@
   <data name="ChooseUpgrade" xml:space="preserve">
     <value>Choisis une amélioration</value>
   </data>
+  <data name="PlaceUpgradeTitle" xml:space="preserve">
+    <value>Place l'amélioration</value>
+  </data>
+  <data name="PlacementHint" xml:space="preserve">
+    <value>Clic gauche - placer, R / clic droit - pivoter, Échap - passer</value>
+  </data>
+  <data name="NoSpaceForShape" xml:space="preserve">
+    <value>Plus de place sur le terrain !</value>
+  </data>
   <data name="SelectCharacter" xml:space="preserve">
     <value>Choisis un personnage</value>
   </data>

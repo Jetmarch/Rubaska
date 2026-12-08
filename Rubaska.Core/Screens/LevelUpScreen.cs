@@ -7,13 +7,16 @@ using Rubaska.Core;
 using Rubaska.Core.Config;
 using Rubaska.Core.Inputs;
 using Rubaska.Core.Localization;
+using Rubaska.Core.Upgrades;
 
 namespace Rubaska.Screens;
 
 /// <summary>
 /// Shown when the player levels up: the game is paused while a row of
-/// upgrade cards picked by the <see cref="UpgradeManager"/> is displayed.
-/// Picking a card applies the upgrade and closes the screen.
+/// upgrade cards picked by the <see cref="UpgradeManager"/> is displayed,
+/// each with the shape rolled for it. Picking a card opens the
+/// <see cref="ShapePlacementScreen"/> where the shape must be placed on the
+/// run's <see cref="UpgradeBoard"/> before the upgrade takes effect.
 /// </summary>
 class LevelUpScreen : GameScreen
 {
@@ -23,32 +26,26 @@ class LevelUpScreen : GameScreen
     private const int CardBorder = 2;
     private const int CardTextPadding = 12;
     private const int ScreenMargin = 24;
+    private const int PreviewCellSize = 10;
 
     private static readonly Color CardFrameColor = new Color(255, 255, 255, 160);
     private static readonly Color CardBackgroundColor = new Color(10, 14, 28, 220);
 
-    private static readonly Dictionary<UpgradeTarget, Color> TargetColors = new Dictionary<UpgradeTarget, Color>
-    {
-        { UpgradeTarget.Player, new Color(120, 220, 120) },
-        { UpgradeTarget.Weapon, new Color(255, 200, 90) },
-        { UpgradeTarget.Projectile, new Color(110, 200, 255) },
-        { UpgradeTarget.Enemy, new Color(255, 110, 110) },
-        { UpgradeTarget.Arena, new Color(190, 140, 255) },
-    };
-
     private readonly UpgradeManager upgrades;
-    private readonly UpgradeDefinition[] offeredUpgrades;
+    private readonly UpgradeBoard board;
+    private readonly UpgradeOffer[] offers;
 
     private Texture2D blankTexture;
 
-    public LevelUpScreen(UpgradeManager upgrades)
+    public LevelUpScreen(UpgradeManager upgrades, UpgradeBoard board)
     {
         this.upgrades = upgrades;
+        this.board = board;
 
         TransitionOnTime = TimeSpan.FromSeconds(0.25);
         TransitionOffTime = TimeSpan.FromSeconds(0.15);
 
-        offeredUpgrades = upgrades.GetChoices(GameConfig.Experience.CardCount);
+        offers = upgrades.GetOffers(GameConfig.Experience.CardCount);
     }
 
     public override void LoadContent()
@@ -62,13 +59,13 @@ class LevelUpScreen : GameScreen
     {
         base.HandleInput(gameTime, inputState);
 
-        if (offeredUpgrades.Length == 0)
+        if (offers.Length == 0)
         {
             ExitScreen();
             return;
         }
 
-        for (int i = 0; i < offeredUpgrades.Length; i++)
+        for (int i = 0; i < offers.Length; i++)
         {
             if (inputState.IsNewKeyPress((Keys)((int)Keys.D1 + i), ControllingPlayer, out _)
                 || inputState.IsUIClicked(GetCardBounds(i)))
@@ -81,7 +78,7 @@ class LevelUpScreen : GameScreen
 
     private void SelectUpgrade(int index)
     {
-        upgrades.Apply(offeredUpgrades[index]);
+        ScreenManager.AddScreen(new ShapePlacementScreen(upgrades, board, offers[index]), ControllingPlayer);
         ExitScreen();
     }
 
@@ -96,7 +93,7 @@ class LevelUpScreen : GameScreen
         DrawCenteredText(spriteBatch, Resources.LevelUpTitle, 60f, Color.White);
         DrawCenteredText(spriteBatch, Resources.ChooseUpgrade, 100f, Color.LightGray);
 
-        for (int i = 0; i < offeredUpgrades.Length; i++)
+        for (int i = 0; i < offers.Length; i++)
             DrawCard(spriteBatch, i);
 
         spriteBatch.End();
@@ -106,7 +103,7 @@ class LevelUpScreen : GameScreen
 
     private void DrawCard(SpriteBatch spriteBatch, int index)
     {
-        UpgradeDefinition upgrade = offeredUpgrades[index];
+        UpgradeDefinition upgrade = offers[index].Upgrade;
         Rectangle bounds = GetCardBounds(index);
         float alpha = TransitionAlpha;
 
@@ -117,14 +114,14 @@ class LevelUpScreen : GameScreen
         spriteBatch.Draw(blankTexture, inner, CardBackgroundColor * alpha);
 
         Rectangle targetStrip = new Rectangle(inner.X, inner.Y, inner.Width, 4);
-        spriteBatch.Draw(blankTexture, targetStrip, TargetColors[upgrade.Target] * alpha);
+        spriteBatch.Draw(blankTexture, targetStrip, UpgradeTargetColors.For(upgrade.Target) * alpha);
 
         float y = bounds.Top + 12f;
 
         if (upgrade.Weapon != null)
         {
             string weaponName = GameConfig.GetWeapon(upgrade.Weapon)?.Name ?? upgrade.Weapon;
-            y = DrawWrappedText(spriteBatch, weaponName, bounds, y, TargetColors[upgrade.Target]);
+            y = DrawWrappedText(spriteBatch, weaponName, bounds, y, UpgradeTargetColors.For(upgrade.Target));
         }
 
         string number = (index + 1).ToString();
@@ -145,9 +142,29 @@ class LevelUpScreen : GameScreen
                 new Vector2(bounds.Right - stackSize.X - 8, bounds.Bottom - stackSize.Y - 8), Color.Gray * alpha);
         }
 
+        DrawShapePreview(spriteBatch, index, bounds);
+
         string hint = "[" + number + "]";
         Vector2 hintSize = ScreenManager.Font.MeasureString(hint);
         DrawCenteredText(spriteBatch, hint, bounds.Bottom - hintSize.Y - 14f, Color.Gray);
+    }
+
+    /// <summary>Draws the base orientation of the card's shape above the pick hint.</summary>
+    private void DrawShapePreview(SpriteBatch spriteBatch, int index, Rectangle bounds)
+    {
+        UpgradeShape shape = offers[index].Shape;
+        Point size = shape.GetSize(0);
+
+        int startX = bounds.X + (bounds.Width - size.X * PreviewCellSize) / 2;
+        int startY = bounds.Bottom - 36 - size.Y * PreviewCellSize;
+
+        Color color = UpgradeTargetColors.For(offers[index].Upgrade.Target) * TransitionAlpha;
+        foreach (Point cell in shape.GetCells(0))
+        {
+            Rectangle cellRect = new Rectangle(startX + cell.X * PreviewCellSize + 1,
+                startY + cell.Y * PreviewCellSize + 1, PreviewCellSize - 2, PreviewCellSize - 2);
+            spriteBatch.Draw(blankTexture, cellRect, color);
+        }
     }
 
     private float DrawWrappedText(SpriteBatch spriteBatch, string text, Rectangle bounds, float y, Color color)
@@ -199,7 +216,7 @@ class LevelUpScreen : GameScreen
 
     private Rectangle GetCardBounds(int index)
     {
-        int count = offeredUpgrades.Length;
+        int count = offers.Length;
         float screenWidth = ScreenManager.BaseScreenSize.X;
 
         int cardWidth = Math.Min(CardWidth,

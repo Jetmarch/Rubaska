@@ -8,6 +8,7 @@ using Rubaska.Core.Config;
 using Rubaska.Core.Debugging;
 using Rubaska.Core.Enemies;
 using Rubaska.Core.Inputs;
+using Rubaska.Core.Upgrades;
 using Rubaska.Core.Weapons;
 
 namespace Rubaska.Core.Scene;
@@ -23,6 +24,7 @@ class ArenaScene
 
     private Player _player;
     private UpgradeManager _upgrades;
+    private UpgradeBoard _board;
     private List<Enemy> _enemies;
     private WorldGrid _grid;
     private FlowField _flowField;
@@ -41,6 +43,7 @@ class ArenaScene
 
     public Player Player => _player;
     public UpgradeManager Upgrades => _upgrades;
+    public UpgradeBoard Board => _board;
     public MissionConfig Mission { get; private set; }
 
     public void LoadContent(ContentManager content, GraphicsDevice graphicsDevice, Vector2 viewSize, CharacterConfig character, MissionConfig mission)
@@ -60,6 +63,7 @@ class ArenaScene
         _weaponSystem.AddWeapon(character.StartingWeapon ?? DefaultStartingWeapon);
 
         _upgrades = new UpgradeManager(_player, _weaponSystem);
+        _board = new UpgradeBoard();
 
         _camera = new Camera2D(viewport, new Rectangle(0, 0, (int)_upgrades.WorldWidth, (int)_upgrades.WorldHeight));
         _camera.LookaheadTime = CameraConstants.LookaheadTime;

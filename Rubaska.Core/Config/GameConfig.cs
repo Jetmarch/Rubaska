@@ -31,6 +31,7 @@ static class GameConfig
     private static readonly Dictionary<string, UpgradeDefinition> upgrades = new Dictionary<string, UpgradeDefinition>();
     private static readonly Dictionary<string, CharacterConfig> characters = new Dictionary<string, CharacterConfig>();
     private static readonly Dictionary<string, MissionConfig> missions = new Dictionary<string, MissionConfig>();
+    private static readonly List<UpgradeShape> shapes = new List<UpgradeShape>();
 
     public static PlayerConfig Player { get; } = new PlayerConfig();
     public static ExperienceConfig Experience { get; } = new ExperienceConfig();
@@ -39,6 +40,9 @@ static class GameConfig
     public static IReadOnlyDictionary<string, UpgradeDefinition> Upgrades => upgrades;
     public static IReadOnlyDictionary<string, CharacterConfig> Characters => characters;
     public static IReadOnlyDictionary<string, MissionConfig> Missions => missions;
+
+    /// <summary>Shape pool for level-up cards, loaded from Config/shapes.json.</summary>
+    public static IReadOnlyList<UpgradeShape> Shapes => shapes;
 
     private static string ConfigDirectory => Path.Combine(AppContext.BaseDirectory, "Config");
 
@@ -72,6 +76,17 @@ static class GameConfig
         {
             pair.Value.Id = pair.Key;
             upgrades.Add(pair.Key, pair.Value);
+        }
+
+        shapes.Clear();
+        Dictionary<string, string[]> loadedShapes =
+            LoadFile(Path.Combine(ConfigDirectory, "shapes.json"), new Dictionary<string, string[]>());
+        foreach (KeyValuePair<string, string[]> pair in loadedShapes)
+        {
+            if (UpgradeShape.TryParse(pair.Key, pair.Value, out UpgradeShape shape))
+                shapes.Add(shape);
+            else
+                Console.WriteLine($"Invalid shape '{pair.Key}' in shapes.json. Entry skipped.");
         }
 
         string weaponsDirectory = Path.Combine(ConfigDirectory, "weapons");

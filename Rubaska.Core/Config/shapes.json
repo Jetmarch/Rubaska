@@ -1,0 +1,19 @@
+{
+  // Shape pool for level-up cards. When a card is picked, one shape is rolled
+  // from this pool at random and the player places it on the run's upgrade
+  // board; the upgrade applies only after a successful placement. Rows of
+  // text describe the piece: "X" = occupied cell, "." or space = empty.
+  // Rotations are generated automatically, so only the base orientation is
+  // needed here. Invalid entries are skipped with a console message.
+  "monomino": [ "X" ],
+  "domino": [ "XX" ],
+  "trominoI": [ "XXX" ],
+  "trominoL": [ "X.", "XX" ],
+  "tetroI": [ "XXXX" ],
+  "tetroO": [ "XX", "XX" ],
+  "tetroT": [ "XXX", ".X." ],
+  "tetroL": [ "X...", "XXXX" ],
+  "tetroJ": [ "...X", "XXXX" ],
+  "tetroS": [ ".XX", "XX." ],
+  "tetroZ": [ "XX.", ".XX" ]
+}

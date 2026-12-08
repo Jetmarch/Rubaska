@@ -30,7 +30,7 @@ Guidelines for AI agents working in this repository.
 - Assets live in `Rubaska.Core/Content/` and are built via `Rubaska.mgcb`
 - Do not hand-edit generated content build outputs; add new assets through the `.mgcb` file
 - Never commit or modify binary build artifacts under `bin/` and `obj/`
-- Balance configs (player/enemy/weapon/character/mission parameters and the upgrade pool) are plain JSON in `Rubaska.Core/Config/` (`player.json`, `enemies/<type>.json`, `weapons/<type>.json`, `characters/<type>.json`, `missions/<id>.json`, `upgrades.json`), copied to output via the csproj, not through `.mgcb`; loaded by `GameConfig` at startup and reloaded in-game with R
+- Balance configs (player/enemy/weapon/character/mission parameters, the upgrade pool and the shape pool) are plain JSON in `Rubaska.Core/Config/` (`player.json`, `enemies/<type>.json`, `weapons/<type>.json`, `characters/<type>.json`, `missions/<id>.json`, `upgrades.json`, `shapes.json`), copied to output via the csproj, not through `.mgcb`; loaded by `GameConfig` at startup and reloaded in-game with R
 - Play flow: main menu → `CharacterSelectScreen` (characters from `Config/characters/`) → `MissionSelectScreen` (missions from `Config/missions/`) → `GameplayScreen(characterType, missionId)`; the selected mission's spawn timeline drives the arena spawner
 
 ## Spawn timeline
@@ -51,7 +51,7 @@ Guidelines for AI agents working in this repository.
 
 ## Gameplay scene
 
-- `ArenaScene` (`Rubaska.Core/Scene/`) owns everything in a run: `Player`, `WeaponSystem`, `UpgradeManager`, the enemy list and its pool, `WorldGrid`/`FlowField`, `ExperienceSystem`, `EnemyProjectileManager`, `Camera2D` and `ArenaDebugOverlay`; `GameplayScreen` creates it and reacts to gameplay events on the `EventBus` (player death → game-over `MessageBoxScreen`, level-up → `LevelUpScreen`)
+- `ArenaScene` (`Rubaska.Core/Scene/`) owns everything in a run: `Player`, `WeaponSystem`, `UpgradeManager`, `UpgradeBoard`, the enemy list and its pool, `WorldGrid`/`FlowField`, `ExperienceSystem`, `EnemyProjectileManager`, `Camera2D` and `ArenaDebugOverlay`; `GameplayScreen` creates it and reacts to gameplay events on the `EventBus` (player death → game-over `MessageBoxScreen`, level-up → `LevelUpScreen`)
 - Update order is significant: player → spawner → `grid.Rebuild` → `flowField.Update` → enemies (each gets neighbors and a flow direction via `EnemyContext`) → weapons → enemy projectiles → orbs → position clamps → camera (always last)
 - The arena spawner is driven by the mission spawn timeline (see above); world size lives in `ArenaConstants` (world defaults to 4000×4000 and can be resized by upgrades)
 - Arena debug hotkeys: R reloads the JSON configs in place (values are copied into existing instances, so live objects pick changes up; the spawn timeline is reconfigured without resetting mission time), L toggles `ArenaDebugOverlay` (flow-field arrows, blocked/unreachable cells, enemy headings and attack cones, and a Gantt-style spawn timeline strip: phase lanes with type labels, next-batch ticks, one-shot event markers, axis and a "now" cursor)
@@ -81,7 +81,8 @@ Guidelines for AI agents working in this repository.
 ## Experience, leveling, and upgrades
 
 - Killed enemies drop pooled orbs (`ExperienceSystem`) that magnet-pull to the player (`experience.json`: `pickupRadius`/`pickupSpeed`); the xp curve is `baseXpToLevel + xpPerLevel * (level - 1)`
-- A `PlayerLeveledUp` event queues one `LevelUpScreen` per pending level: the game pauses, `UpgradeManager.GetChoices` deals `cardCount` distinct weighted picks, and a card is chosen with keys 1–N or a click
+- A `PlayerLeveledUp` event queues one `LevelUpScreen` per pending level: the game pauses, `UpgradeManager.GetOffers` deals `cardCount` distinct weighted picks and rolls a shape from the `Config/shapes.json` pool for each card (`UpgradeOffer`; empty pool falls back to a single cell), and a card is chosen with keys 1–N or a click
+- Picking a card opens `ShapePlacementScreen`: the card's shape (`UpgradeShape` — polyomino rows of `X`/`.` text with precomputed rotations) must be placed on the run's `UpgradeBoard` (10×10, lives in `ArenaScene`); left click places, R / right click rotates, Esc skips and the upgrade is lost — the effect applies only after a successful placement, and placed cells are tinted by the upgrade's target color (shared `UpgradeTargetColors` palette)
 - `UpgradeManager` holds per-run state: stack counts (stacking has no limit), enemy speed/damage multipliers, the world-size multiplier, and player/weapon stats written through effect handlers
 - Effect handlers are `IUpgradeEffect` implementations discovered by `UpgradeEffectsRegistry` via lazy reflection (plugins can add assemblies through `RegisterAssembly`; a later registration overrides the same key). Built-in keys: player (`moveSpeed`, `maxHealth`), global weapon (`damage`, `cooldown`, `area`), projectile (`projectileCount`, `projectileSpeed`), per-weapon (`weaponDamage`, `weaponCooldown`, `weaponArea`, `weaponProjectiles`, `weaponPierce`, `weaponOrbitals`, `weaponDuration` — offered only while the player owns the `"weapon"` from the upgrade entry), enemy (`enemySpeed`, `enemyDamage`), arena (`worldSize`), and `grantWeapon`
 - An upgrade whose effect key has no handler is skipped with a console message, so a bad `upgrades.json` entry cannot break a run

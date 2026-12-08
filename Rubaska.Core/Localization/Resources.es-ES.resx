@@ -264,6 +264,15 @@
   <data name="ChooseUpgrade" xml:space="preserve">
     <value>Elige una mejora</value>
   </data>
+  <data name="PlaceUpgradeTitle" xml:space="preserve">
+    <value>Coloca la mejora</value>
+  </data>
+  <data name="PlacementHint" xml:space="preserve">
+    <value>Clic izq. - colocar, R / clic der. - girar, Esc - omitir</value>
+  </data>
+  <data name="NoSpaceForShape" xml:space="preserve">
+    <value>¡No queda espacio en el campo!</value>
+  </data>
   <data name="SelectCharacter" xml:space="preserve">
     <value>Elige un personaje</value>
   </data>

@@ -499,6 +499,33 @@ namespace Rubaska.Core.Localization {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Place the Upgrade.
+        /// </summary>
+        internal static string PlaceUpgradeTitle {
+            get {
+                return ResourceManager.GetString("PlaceUpgradeTitle", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Left click - place, R / right click - rotate, Esc - skip.
+        /// </summary>
+        internal static string PlacementHint {
+            get {
+                return ResourceManager.GetString("PlacementHint", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to No room left on the field!.
+        /// </summary>
+        internal static string NoSpaceForShape {
+            get {
+                return ResourceManager.GetString("NoSpaceForShape", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Select Character.
         /// </summary>
         internal static string SelectCharacter {
