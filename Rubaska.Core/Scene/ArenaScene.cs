@@ -16,9 +16,6 @@ namespace Rubaska.Core.Scene;
 
 class ArenaScene
 {
-	// TODO: Move default starting weapon to character data
-    private const string DefaultStartingWeapon = "magicMissile";
-
     private ContentManager _content;
     private Camera2D _camera;
     private Texture2D _blankTexture;
@@ -64,7 +61,8 @@ class ArenaScene
 
         _weaponSystem = new WeaponSystem(_player);
         _weaponSystem.LoadContent(graphicsDevice);
-        _weaponSystem.AddWeapon(character.StartingWeapon ?? DefaultStartingWeapon);
+        if (!string.IsNullOrEmpty(character.StartingPassiveWeapon))
+            _weaponSystem.AddWeapon(character.StartingPassiveWeapon);
         if (!string.IsNullOrEmpty(character.StartingActiveWeapon))
             _weaponSystem.AddWeapon(character.StartingActiveWeapon);
 

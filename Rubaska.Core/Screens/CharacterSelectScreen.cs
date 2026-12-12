@@ -56,7 +56,7 @@ class CharacterSelectScreen : MenuScreen
         if (!string.IsNullOrEmpty(character.Description))
             lines.Add(character.Description);
 
-        string weaponName = GameConfig.GetWeapon(character.StartingWeapon)?.Name;
+        string weaponName = GameConfig.GetWeapon(character.StartingPassiveWeapon)?.Name;
         if (weaponName != null)
             lines.Add($"{Resources.Weapon}: {weaponName}");
 

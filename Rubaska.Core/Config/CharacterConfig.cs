@@ -19,10 +19,10 @@ class CharacterConfig
     public string SpriteSet { get; set; }
 
     /// <summary>
-    /// Weapon type key (a file from Config/weapons/) granted at run start.
-    /// When null, the arena default weapon is used.
+    /// Passive weapon type key (a file from Config/weapons/) granted at run start.
+    /// When null or empty, the character starts without a passive weapon.
     /// </summary>
-    public string StartingWeapon { get; set; }
+    public string StartingPassiveWeapon { get; set; }
 
     /// <summary>
     /// Active weapon type key (a file from Config/weapons/ with "active": true)
@@ -49,7 +49,7 @@ class CharacterConfig
         Name = other.Name;
         Description = other.Description;
         SpriteSet = other.SpriteSet;
-        StartingWeapon = other.StartingWeapon;
+        StartingPassiveWeapon = other.StartingPassiveWeapon;
         StartingActiveWeapon = other.StartingActiveWeapon;
         Speed = other.Speed;
         MaxHealth = other.MaxHealth;
