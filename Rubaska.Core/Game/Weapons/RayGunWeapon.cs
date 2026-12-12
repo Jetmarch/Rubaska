@@ -41,7 +41,7 @@ class RayGunWeapon : SpinUpWeapon
     protected override void OnSpinUpdate(GameTime gameTime, WeaponContext context, float elapsed, float cooldownMultiplier)
     {
         visualTime += elapsed;
-        UpdateBeamGeometry(context);
+        UpdateBeamGeometry(context, elapsed);
 
         if (!TriggerHeld || !IsFullySpunUp)
         {
@@ -57,16 +57,10 @@ class RayGunWeapon : SpinUpWeapon
         }
     }
 
-    private void UpdateBeamGeometry(WeaponContext context)
+    private void UpdateBeamGeometry(WeaponContext context, float elapsed)
     {
-        Vector2 direction = context.Input.AimDirection;
-        if (direction.LengthSquared() < 0.0001f)
-            direction = Vector2.UnitX;
-        else
-            direction.Normalize();
-
         PlayerStats stats = context.Player.Stats;
-        beamDirection = direction;
+        beamDirection = TrackAim(beamDirection, context, elapsed);
         beamRange = Math.Max(16f, config.Radius * stats.AreaMultiplier * Stats.AreaMultiplier);
         beamWidth = Math.Max(2f, config.BeamWidth * stats.AreaMultiplier * Stats.AreaMultiplier);
     }

@@ -57,6 +57,8 @@ class WeaponConfig
     // Spin-up beam behaviors: rayGun (uses Radius as range, BeamWidth as thickness,
     // TickInterval as damage tick) and minigun (uses Cooldown as shot interval)
     public float BeamWidth { get; set; } = 18f;
+    // How fast the aim follows the cursor, in degrees per second
+    public float AimTurnSpeedDegrees { get; set; } = 360f;
     public float SpinUpTime { get; set; } = 0.5f;
     public float SpinDownTime { get; set; } = 0.3f;
     public float HolsterSpeedMultiplier { get; set; } = 0.85f;
@@ -65,6 +67,7 @@ class WeaponConfig
     public float Spread => MathHelper.ToRadians(SpreadDegrees);
     public float OrbitalAngularSpeed => MathHelper.ToRadians(OrbitalAngularSpeedDegrees);
     public float ConeAngle => MathHelper.ToRadians(ConeAngleDegrees);
+    public float AimTurnSpeed => MathHelper.ToRadians(AimTurnSpeedDegrees);
 
     private Color? cachedTint;
     public Color TintColor => cachedTint ??= ParseTint(Tint);
@@ -118,6 +121,7 @@ class WeaponConfig
         MagazineSize = other.MagazineSize;
         ReloadTime = other.ReloadTime;
         BeamWidth = other.BeamWidth;
+        AimTurnSpeedDegrees = other.AimTurnSpeedDegrees;
         SpinUpTime = other.SpinUpTime;
         SpinDownTime = other.SpinDownTime;
         HolsterSpeedMultiplier = other.HolsterSpeedMultiplier;

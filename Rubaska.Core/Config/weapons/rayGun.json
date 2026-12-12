@@ -4,6 +4,7 @@
   // player both while carried ("holsterSpeedMultiplier") and while the trigger
   // is held ("firingSpeedMultiplier", applied instead of the carry penalty).
   // "radius" is the beam length; "beamWidth" is the beam thickness.
+  // "aimTurnSpeedDegrees" is how fast the beam follows the cursor.
   "name": "Ray Gun",
   "behavior": "rayGun",
   "active": true,
@@ -11,6 +12,7 @@
   "tickInterval": 0.06,
   "radius": 420,
   "beamWidth": 18,
+  "aimTurnSpeedDegrees": 360,
   "spinUpTime": 0.5,
   "spinDownTime": 0.3,
   "holsterSpeedMultiplier": 0.85,

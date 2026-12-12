@@ -5,6 +5,7 @@
   // and while the trigger is held ("firingSpeedMultiplier", applied instead of
   // the carry penalty). "cooldown" is the delay between shots;
   // "radius" is the beam length; "beamWidth" is the tracer thickness.
+  // "aimTurnSpeedDegrees" is how fast the barrels follow the cursor.
   "name": "Minigun",
   "behavior": "minigun",
   "active": true,
@@ -14,6 +15,7 @@
   "beamWidth": 6,
   "spreadDegrees": 7,
   "pierce": 0,
+  "aimTurnSpeedDegrees": 540,
   "spinUpTime": 0.5,
   "spinDownTime": 0.3,
   "holsterSpeedMultiplier": 0.85,

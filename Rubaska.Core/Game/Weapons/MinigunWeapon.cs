@@ -56,7 +56,7 @@ class MinigunWeapon : SpinUpWeapon
     protected override void OnSpinUpdate(GameTime gameTime, WeaponContext context, float elapsed, float cooldownMultiplier)
     {
         visualTime += elapsed;
-        UpdateAim(context);
+        UpdateAim(context, elapsed);
 
         for (int i = 0; i < tracers.Length; i++)
         {
@@ -78,10 +78,9 @@ class MinigunWeapon : SpinUpWeapon
 
     private static float TracerLifetime => 0.11f;
 
-    private void UpdateAim(WeaponContext context)
+    private void UpdateAim(WeaponContext context, float elapsed)
     {
-        Vector2 direction = context.Input.AimDirection;
-        aimDirection = direction.LengthSquared() < 0.0001f ? Vector2.UnitX : Vector2.Normalize(direction);
+        aimDirection = TrackAim(aimDirection, context, elapsed);
     }
 
     private void FireBurst(WeaponContext context)

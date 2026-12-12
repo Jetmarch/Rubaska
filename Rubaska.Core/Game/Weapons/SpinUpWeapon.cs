@@ -56,4 +56,24 @@ abstract class SpinUpWeapon : ActiveWeapon
     protected virtual void OnSpinUpdate(GameTime gameTime, WeaponContext context, float elapsed, float cooldownMultiplier)
     {
     }
+
+    /// <summary>
+    /// Rotates the current aim toward the input direction by at most the
+    /// configured "aimTurnSpeed" per second, taking the shortest arc. The
+    /// weapon fires along the current aim, so it can lag behind the cursor.
+    /// A near-zero input keeps the current aim.
+    /// </summary>
+    protected Vector2 TrackAim(Vector2 currentAim, WeaponContext context, float elapsed)
+    {
+        Vector2 target = context.Input.AimDirection;
+        if (target.LengthSquared() < 0.0001f)
+            return currentAim;
+
+        target.Normalize();
+        float currentAngle = MathF.Atan2(currentAim.Y, currentAim.X);
+        float delta = MathHelper.WrapAngle(MathF.Atan2(target.Y, target.X) - currentAngle);
+        float turn = MathHelper.Clamp(delta, -config.AimTurnSpeed * elapsed, config.AimTurnSpeed * elapsed);
+        float angle = currentAngle + turn;
+        return new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+    }
 }
