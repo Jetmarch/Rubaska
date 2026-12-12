@@ -14,9 +14,10 @@ namespace Rubaska.Screens;
 /// <summary>
 /// Shown when the player levels up: the game is paused while a row of
 /// upgrade cards picked by the <see cref="UpgradeManager"/> is displayed,
-/// each with the shape rolled for it. Picking a card opens the
-/// <see cref="ShapePlacementScreen"/> where the shape must be placed on the
-/// run's <see cref="UpgradeBoard"/> before the upgrade takes effect.
+/// each with the shape rolled for it. When <see cref="UpgradeConstants.UseUpgradeBoard"/>
+/// is true, picking a card opens the <see cref="ShapePlacementScreen"/> where the
+/// shape must be placed on the run's <see cref="UpgradeBoard"/> before the upgrade
+/// takes effect; otherwise the upgrade applies immediately.
 /// </summary>
 class LevelUpScreen : GameScreen
 {
@@ -78,7 +79,11 @@ class LevelUpScreen : GameScreen
 
     private void SelectUpgrade(int index)
     {
-        ScreenManager.AddScreen(new ShapePlacementScreen(upgrades, board, offers[index]), ControllingPlayer);
+        if (UpgradeConstants.UseUpgradeBoard)
+            ScreenManager.AddScreen(new ShapePlacementScreen(upgrades, board, offers[index]), ControllingPlayer);
+        else
+            upgrades.Apply(offers[index].Upgrade);
+
         ExitScreen();
     }
 
