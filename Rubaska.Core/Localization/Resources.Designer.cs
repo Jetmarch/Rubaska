@@ -688,6 +688,42 @@ namespace Rubaska.Core.Localization {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Attack (Active Weapon).
+        /// </summary>
+        internal static string ActionAttack {
+            get {
+                return ResourceManager.GetString("ActionAttack", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Reload (Active Weapon).
+        /// </summary>
+        internal static string ActionReload {
+            get {
+                return ResourceManager.GetString("ActionReload", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Dash.
+        /// </summary>
+        internal static string ActionDash {
+            get {
+                return ResourceManager.GetString("ActionDash", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Active Weapon.
+        /// </summary>
+        internal static string ActiveWeapon {
+            get {
+                return ResourceManager.GetString("ActiveWeapon", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Gamepad controls are fixed and cannot be remapped..
         /// </summary>
         internal static string GamepadFixedHint {

@@ -2,11 +2,16 @@
   // Playable character. Key = file name. Fields:
   // "spriteSet" (optional): content path to a folder with Idle/Run/Die sprites;
   //   omitted = default player sprites.
-  // "startingWeapon" (optional): weapon type key from Config/weapons/.
-  // "speed" / "maxHealth" (optional): override the global player.json values.
+  // "startingWeapon" (optional): automatic weapon type key from Config/weapons/.
+  // "startingActiveWeapon" (optional): manually aimed weapon type key from Config/weapons/.
+  // "speed" / "maxHealth" / "mass" (optional): override player.json values.
+  // "dash" (optional): per-character overrides for player.json "dash"
+  //   ("distance", "duration", "cooldown", "weightBonus"); omitted fields
+  //   use player.json.
   // "stats": starting PlayerStats modifiers (multipliers start at 1,
   //   bonuses at 0); upgrades stack on top of them.
   "name": "Rubaska",
-  "description": "Balanced fighter. Starts with Magic Missile.",
-  "startingWeapon": "magicMissile"
+  "description": "Balanced fighter. Starts with Magic Missile and a Ray Gun.",
+  "startingWeapon": "magicMissile",
+  "startingActiveWeapon": "rayGun"
 }

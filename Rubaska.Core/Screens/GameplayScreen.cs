@@ -62,7 +62,7 @@ partial class GameplayScreen : GameScreen
         arenaScene.LoadContent(content, ScreenManager.GraphicsDevice, ScreenManager.BaseScreenSize,
             GameConfig.GetCharacter(characterType), GameConfig.GetMission(missionId));
 
-        hud = new Hud(arenaScene.Player, ScreenManager.Font,
+        hud = new Hud(arenaScene.Player, arenaScene.WeaponSystem, ScreenManager.Font,
             content.Load<Texture2D>("Sprites/blank"), ScreenManager.BaseScreenSize);
 
         EventBus.Subscribe<PlayerDied>(OnPlayerDied);

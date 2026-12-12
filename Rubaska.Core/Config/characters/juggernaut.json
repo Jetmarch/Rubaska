@@ -1,0 +1,22 @@
+
+{
+  // Playable character. Key = file name. Fields:
+  // "spriteSet" (optional): content path to a folder with Idle/Run/Die sprites;
+  //   omitted = default player sprites.
+  // "startingWeapon" (optional): automatic weapon type key from Config/weapons/.
+  // "startingActiveWeapon" (optional): manually aimed weapon type key from Config/weapons/.
+  // "speed" / "maxHealth" / "mass" (optional): override player.json values.
+  // "dash" (optional): per-character overrides for player.json "dash"
+  //   ("distance", "duration", "cooldown", "weightBonus"); omitted fields
+  //   use player.json.
+  // "stats": starting PlayerStats modifiers (multipliers start at 1,
+  //   bonuses at 0); upgrades stack on top of them.
+  "name": "Juggernaut",
+  "description": "Heavy fighter. Starts with minigun",
+  "startingWeapon": "magicMissile",
+  "startingActiveWeapon": "minigun",
+  "mass": 15,
+  "dash": {
+    "distance": 200
+  }
+}

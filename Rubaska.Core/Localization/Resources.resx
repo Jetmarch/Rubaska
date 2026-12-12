@@ -360,4 +360,16 @@
   <data name="ActionPause" xml:space="preserve">
     <value>Pause</value>
   </data>
+  <data name="ActionAttack" xml:space="preserve">
+    <value>Attack (Active Weapon)</value>
+  </data>
+  <data name="ActionReload" xml:space="preserve">
+    <value>Reload (Active Weapon)</value>
+  </data>
+  <data name="ActionDash" xml:space="preserve">
+    <value>Dash</value>
+  </data>
+  <data name="ActiveWeapon" xml:space="preserve">
+    <value>Active Weapon</value>
+  </data>
 </root>

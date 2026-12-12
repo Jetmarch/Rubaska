@@ -8,6 +8,7 @@ using Rubaska.Core.Config;
 using Rubaska.Core.Debugging;
 using Rubaska.Core.Enemies;
 using Rubaska.Core.Inputs;
+using Rubaska.Core.Physics;
 using Rubaska.Core.Upgrades;
 using Rubaska.Core.Weapons;
 
@@ -28,12 +29,14 @@ class ArenaScene
     private List<Enemy> _enemies;
     private WorldGrid _grid;
     private FlowField _flowField;
+    private Vector2 _lastAimDirection = Vector2.UnitX;
     private readonly List<Enemy> _neighborBuffer = new List<Enemy>();
     private ArenaDebugOverlay _debugOverlay;
     private WeaponSystem _weaponSystem;
     private ExperienceSystem _experienceSystem;
     private EnemyProjectileManager _enemyProjectiles;
     private EnemyContext _enemyContext;
+    private BodyCollisionResolver _collisionResolver;
 
 	// TODO: Create EnemyManager. It will hold active enemies and enemies object pool
     private ObjectPool<Enemy> _enemyPool;
@@ -44,6 +47,7 @@ class ArenaScene
     public Player Player => _player;
     public UpgradeManager Upgrades => _upgrades;
     public UpgradeBoard Board => _board;
+    public WeaponSystem WeaponSystem => _weaponSystem;
     public MissionConfig Mission { get; private set; }
 
     public void LoadContent(ContentManager content, GraphicsDevice graphicsDevice, Vector2 viewSize, CharacterConfig character, MissionConfig mission)
@@ -61,6 +65,8 @@ class ArenaScene
         _weaponSystem = new WeaponSystem(_player);
         _weaponSystem.LoadContent(graphicsDevice);
         _weaponSystem.AddWeapon(character.StartingWeapon ?? DefaultStartingWeapon);
+        if (!string.IsNullOrEmpty(character.StartingActiveWeapon))
+            _weaponSystem.AddWeapon(character.StartingActiveWeapon);
 
         _upgrades = new UpgradeManager(_player, _weaponSystem);
         _board = new UpgradeBoard();
@@ -96,6 +102,8 @@ class ArenaScene
         _experienceSystem = new ExperienceSystem();
         _experienceSystem.LoadContent(graphicsDevice);
 
+        _collisionResolver = new BodyCollisionResolver(GameConfig.Player.Collision);
+
         _debugOverlay = new ArenaDebugOverlay(_grid, _flowField, _enemies, _spawnTimeline, viewSize);
         _debugOverlay.LoadContent(content);
 
@@ -119,6 +127,7 @@ class ArenaScene
         if (inputState.IsNewKeyPress(Keys.R, null, out _))
         {
             GameConfig.Load();
+            _player.ReloadConfig();
             _spawnTimeline.Configure(Mission.Spawner);
         }
 
@@ -149,7 +158,7 @@ class ArenaScene
             _enemies.RemoveAt(i);
         }
 
-        _weaponSystem.Update(gameTime, _enemies, _grid);
+        _weaponSystem.Update(gameTime, ReadWeaponInput(inputState), _enemies, _grid);
 
         _enemyProjectiles.Update(gameTime, _player, _upgrades);
 
@@ -158,11 +167,45 @@ class ArenaScene
         ClampPlayerPosition();
         ClampEnemyPositions();
 
+        float elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
+        _collisionResolver.ResolvePlayerEnemies(_player, _grid,
+            new Rectangle(0, 0, (int)_upgrades.WorldWidth, (int)_upgrades.WorldHeight), elapsed);
+
         _camera.Target = _player.Position;
         _camera.TargetVelocity = _player.Velocity;
         _camera.Update(gameTime);
 
         _debugOverlay.Update(inputState);
+    }
+
+    private WeaponInput ReadWeaponInput(InputState inputState)
+    {
+        Vector2 aim = Vector2.Zero;
+
+        GamePadState gamePad = inputState.CurrentGamePadStates[0];
+        if (gamePad.IsConnected)
+        {
+            Vector2 stick = gamePad.ThumbSticks.Right;
+            aim = new Vector2(stick.X, -stick.Y);
+            if (aim.LengthSquared() < 0.25f)
+                aim = Vector2.Zero;
+        }
+
+        if (aim == Vector2.Zero && RubaskaGame.IsDesktop)
+        {
+            Vector2 mouseWorld = Vector2.Transform(inputState.CurrentMousePosition, Matrix.Invert(_camera.Transform));
+            aim = mouseWorld - _player.Position;
+        }
+
+        if (aim.LengthSquared() >= 1f)
+            _lastAimDirection = Vector2.Normalize(aim);
+
+        return new WeaponInput
+        {
+            AimDirection = _lastAimDirection,
+            AttackHeld = inputState.IsAttackHeld() && !_player.Dash.IsDashing,
+            ReloadPressed = inputState.IsReloadPressed(),
+        };
     }
 
     private void OnWorldSizeChanged(WorldSizeChanged evt)

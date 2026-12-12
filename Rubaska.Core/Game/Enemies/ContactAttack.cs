@@ -29,7 +29,7 @@ class ContactAttack : EnemyAttack
         Enemy enemy = context.Enemy;
         Player player = context.Player;
 
-        if (!player.IsAlive)
+        if (!player.IsAlive || player.IsInvulnerable)
             return;
 
         if (!enemy.BoundingRectangle.Intersects(player.BoundingRectangle))

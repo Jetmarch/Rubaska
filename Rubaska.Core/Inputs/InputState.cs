@@ -50,6 +50,14 @@ public class InputState
     public Vector2 LastCursorLocation => lastCursorLocation;
 
     private bool isMouseWheelScrolledDown;
+    private bool isLeftMouseButtonClicked;
+    private bool isMiddleMouseButtonClicked;
+    private bool isRightMouseButtonClicked;
+    private bool leftMouseClickArmed;
+    private bool middleMouseClickArmed;
+    private bool rightMouseClickArmed;
+    private bool suppressHeldAttackUntilRelease;
+
     /// <summary>
     /// Has the user scrolled the mouse wheel down?
     /// </summary>
@@ -57,6 +65,11 @@ public class InputState
 
     private bool isMouseWheelScrolledUp;
     private Matrix inputTransformation; // Used to transform input coordinates between screen and game space
+
+    /// <summary>
+    /// Current mouse position in virtual game coordinates, updated every frame.
+    /// </summary>
+    public Vector2 CurrentMousePosition => TransformCursorLocation(new Vector2(CurrentMouseState.X, CurrentMouseState.Y));
 
     /// <summary>
     /// Has the user scrolled the mouse wheel up?
@@ -142,24 +155,26 @@ public class InputState
             }
         }
 
-        // Handle mouse clicks as touch equivalents
-        if (IsLeftMouseButtonClicked())
-        {
-            lastCursorLocation = currentCursorLocation;
-            // Transform mouse position to game coordinates
-            currentCursorLocation = TransformCursorLocation(new Vector2(CurrentMouseState.X, CurrentMouseState.Y));
+        // Handle mouse clicks as touch equivalents. A click only counts when
+        // both the press and the release happen after the last input reset, so
+        // releasing a held attack button over a popup never clicks it.
+        UpdateMouseButtonClick(CurrentMouseState.LeftButton, LastMouseState.LeftButton,
+            ref leftMouseClickArmed, out isLeftMouseButtonClicked);
+        if (isLeftMouseButtonClicked)
             touchCount = 1;
-        }
 
-        if (IsMiddleMouseButtonClicked())
-        {
+        UpdateMouseButtonClick(CurrentMouseState.MiddleButton, LastMouseState.MiddleButton,
+            ref middleMouseClickArmed, out isMiddleMouseButtonClicked);
+        if (isMiddleMouseButtonClicked)
             touchCount = 2; // Treat middle mouse click as double touch
-        }
 
-        if (IsRightMoustButtonClicked())
-        {
+        UpdateMouseButtonClick(CurrentMouseState.RightButton, LastMouseState.RightButton,
+            ref rightMouseClickArmed, out isRightMouseButtonClicked);
+        if (isRightMouseButtonClicked)
             touchCount = 3; // Treat right mouse click as triple touch
-        }
+
+        if (suppressHeldAttackUntilRelease && !IsAnyAttackInputDown(null))
+            suppressHeldAttackUntilRelease = false;
 
         // Reset mouse wheel flags
         isMouseWheelScrolledUp = false;
@@ -218,31 +233,51 @@ public class InputState
         currentCursorLocation.Y = MathHelper.Clamp(currentCursorLocation.Y, 0f, (int)baseScreenSize.Y);
     }
 
+    private void UpdateMouseButtonClick(ButtonState current, ButtonState last, ref bool clickArmed, out bool clicked)
+    {
+        if (current == ButtonState.Pressed && last == ButtonState.Released)
+        {
+            clickArmed = true;
+            lastCursorLocation = currentCursorLocation;
+            currentCursorLocation = TransformCursorLocation(new Vector2(CurrentMouseState.X, CurrentMouseState.Y));
+        }
+
+        clicked = current == ButtonState.Released && last == ButtonState.Pressed && clickArmed;
+        if (current == ButtonState.Released)
+            clickArmed = false;
+
+        if (clicked)
+        {
+            lastCursorLocation = currentCursorLocation;
+            currentCursorLocation = TransformCursorLocation(new Vector2(CurrentMouseState.X, CurrentMouseState.Y));
+        }
+    }
+
     /// <summary>
-    /// Checks if left mouse button was clicked (pressed and then released)
+    /// Checks if left mouse button was clicked (pressed and then released since the last input reset)
     /// </summary>
     /// <returns>True if left mouse button was clicked, false otherwise.</returns>
     internal bool IsLeftMouseButtonClicked()
     {
-        return CurrentMouseState.LeftButton == ButtonState.Released && LastMouseState.LeftButton == ButtonState.Pressed;
+        return isLeftMouseButtonClicked;
     }
 
     /// <summary>
-    /// Checks if middle mouse button was clicked (pressed and then released)
+    /// Checks if middle mouse button was clicked (pressed and then released since the last input reset)
     /// </summary>
     /// <returns>True if middle mouse button was clicked, false otherwise.</returns>
     internal bool IsMiddleMouseButtonClicked()
     {
-        return CurrentMouseState.MiddleButton == ButtonState.Released && LastMouseState.MiddleButton == ButtonState.Pressed;
+        return isMiddleMouseButtonClicked;
     }
 
     /// <summary>
-    /// Checks if right mouse button was clicked (pressed and then released)
+    /// Checks if right mouse button was clicked (pressed and then released since the last input reset)
     /// </summary>
     /// <returns>True if right mouse button was clicked, false otherwise.</returns>
     internal bool IsRightMoustButtonClicked()
     {
-        return CurrentMouseState.RightButton == ButtonState.Released && LastMouseState.RightButton == ButtonState.Pressed;
+        return isRightMouseButtonClicked;
     }
 
     /// <summary>
@@ -422,6 +457,87 @@ public class InputState
 
         return IsNewKeyPress(Keys.Left, controllingPlayer, out playerIndex) ||
                IsNewButtonPress(Buttons.DPadLeft, controllingPlayer, out playerIndex);
+    }
+
+    /// <summary>
+    /// Checks whether the active-weapon attack input is currently held
+    /// (left mouse button, gamepad right trigger or the bound keyboard key).
+    /// </summary>
+    public bool IsAttackHeld(PlayerIndex? controllingPlayer = null)
+    {
+        if (suppressHeldAttackUntilRelease)
+            return false;
+
+        return IsAnyAttackInputDown(controllingPlayer);
+    }
+
+    private bool IsAnyAttackInputDown(PlayerIndex? controllingPlayer)
+    {
+        if (CurrentMouseState.LeftButton == ButtonState.Pressed)
+            return true;
+
+        int start = controllingPlayer.HasValue ? (int)controllingPlayer.Value : 0;
+        int end = controllingPlayer.HasValue ? start + 1 : MaxInputs;
+        for (int i = start; i < end; i++)
+        {
+            if (CurrentGamePadStates[i].IsConnected && CurrentGamePadStates[i].Triggers.Right > 0.5f)
+                return true;
+            if (CurrentKeyboardStates[i].IsKeyDown(InputBindings.Get(InputAction.Attack)))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Clears transient input state when the active screen changes, so held
+    /// buttons or releases carried over from the previous screen cannot click
+    /// UI elements or fire the active weapon until released and pressed again.
+    /// </summary>
+    public void ResetInput()
+    {
+        for (int i = 0; i < MaxInputs; i++)
+        {
+            LastKeyboardStates[i] = CurrentKeyboardStates[i];
+            LastGamePadStates[i] = CurrentGamePadStates[i];
+        }
+
+        LastMouseState = CurrentMouseState;
+        LastTouchState = CurrentTouchState;
+        touchCount = 0;
+        Gestures.Clear();
+
+        isMouseWheelScrolledUp = false;
+        isMouseWheelScrolledDown = false;
+
+        isLeftMouseButtonClicked = false;
+        isMiddleMouseButtonClicked = false;
+        isRightMouseButtonClicked = false;
+        leftMouseClickArmed = false;
+        middleMouseClickArmed = false;
+        rightMouseClickArmed = false;
+
+        suppressHeldAttackUntilRelease = IsAnyAttackInputDown(null);
+    }
+
+    /// <summary>
+    /// Checks whether the active-weapon reload action was newly pressed
+    /// (the bound keyboard key or gamepad X).
+    /// </summary>
+    public bool IsReloadPressed(PlayerIndex? controllingPlayer = null)
+    {
+        return IsNewKeyPress(InputBindings.Get(InputAction.Reload), controllingPlayer, out _)
+            || IsNewButtonPress(Buttons.X, controllingPlayer, out _);
+    }
+
+    /// <summary>
+    /// Checks whether the dash action was newly pressed
+    /// (the bound keyboard key or gamepad A).
+    /// </summary>
+    public bool IsDashPressed(PlayerIndex? controllingPlayer = null)
+    {
+        return IsNewKeyPress(InputBindings.Get(InputAction.Dash), controllingPlayer, out _)
+            || IsNewButtonPress(Buttons.A, controllingPlayer, out _);
     }
 
     /// <summary>

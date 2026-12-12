@@ -2,5 +2,20 @@
   // Player balance settings. Angles are in degrees, times in seconds, distances in pixels.
   "speed": 320,
   "maxHealth": 5,
-  "maxPowerUpTime": 6
+  "maxPowerUpTime": 6,
+  // Base body mass; characters/<type>.json can override it with "mass".
+  // The heavier body pushes the lighter one (ties go to the player).
+  "mass": 10,
+  // Built-in dash available to every character; characters/<type>.json can
+  // override individual fields via its own "dash" section.
+  "dash": {
+    "distance": 240,
+    "duration": 0.18,
+    "cooldown": 2.5,
+    "weightBonus": 10
+  },
+  "collision": {
+    // Upper cap on the mass ratio scaling the push force.
+    "maxPushRatio": 3.0
+  }
 }

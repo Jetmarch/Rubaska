@@ -5,14 +5,15 @@
   "spriteFolder": "Sprites/MonsterA",
   "movement": "walk",
   "attack": "contact",
-  "maxHealth": 3,
-  "speed": 180,
+  "maxHealth": 1,
+  "speed": 60,
   "turnSpeedDegrees": 90,
   "attackConeHalfAngleDegrees": 10,
   "contactDamage": 1,
   "damageInterval": 1,
   "separationRadius": 48,
   "separationSpeed": 120,
+  "mass": 5,
   "hitFlashTime": 0.15,
   "xpReward": 1
 }

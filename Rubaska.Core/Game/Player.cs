@@ -4,12 +4,14 @@ using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using Rubaska.Core.Abilities;
 using Rubaska.Core.Config;
 using Rubaska.Core.Inputs;
+using Rubaska.Core.Physics;
 
 namespace Rubaska.Core;
 
-class Player
+class Player : ICollisionBody
 {
     private const float GamePadDeadZoneSquared = 0.25f;
     private const string DefaultSpriteSet = "Sprites/Player";
@@ -31,6 +33,8 @@ class Player
 
     public float Health { get; private set; }
     public float MaxHealth => (Character.MaxHealth ?? GameConfig.Player.MaxHealth) + Stats.MaxHealthBonus;
+    public float Mass => (Character.Mass ?? GameConfig.Player.Mass) * Stats.MassMultiplier
+        + (Dash.IsDashing ? dashConfig.WeightBonus : 0f);
 
     public int Level { get; private set; } = 1;
     public float Experience { get; private set; }
@@ -42,9 +46,16 @@ class Player
 
     public PlayerStats Stats { get; } = new PlayerStats();
 
+    public SpeedModifierSet SpeedModifiers { get; } = new SpeedModifierSet();
+
+    private readonly DashConfig dashConfig = new DashConfig();
+    public DashAbility Dash { get; private set; }
+    public bool IsInvulnerable => Dash.IsInvulnerable;
+
     public CharacterConfig Character { get; }
 
     private Vector2 movement;
+    private Vector2 lastMoveDirection = Vector2.UnitX;
 
     private Rectangle localBounds;
     public Rectangle BoundingRectangle
@@ -73,9 +84,26 @@ class Player
         this.content = content;
         Character = character;
 
+        ResolveDashConfig();
+        Dash = new DashAbility(dashConfig);
+
         LoadContent();
 
         Reset(position);
+    }
+
+    /// <summary>Re-resolves character overrides against the reloaded global config.</summary>
+    public void ReloadConfig()
+    {
+        ResolveDashConfig();
+    }
+
+    private void ResolveDashConfig()
+    {
+        if (Character.Dash != null)
+            Character.Dash.ApplyTo(dashConfig, GameConfig.Player.Dash);
+        else
+            dashConfig.CopyFrom(GameConfig.Player.Dash);
     }
 
     private void LoadContent()
@@ -113,6 +141,9 @@ class Player
         Position = position;
         Velocity = Vector2.Zero;
         Stats.CopyFrom(Character.Stats);
+        SpeedModifiers.Clear();
+        Dash.Reset();
+        lastMoveDirection = Vector2.UnitX;
         Health = MaxHealth;
         Level = 1;
         Experience = 0f;
@@ -126,7 +157,11 @@ class Player
             return;
 
         HandleInput(inputState);
-        Move(gameTime);
+
+        if (inputState.IsDashPressed())
+            Dash.TryStart(movement.LengthSquared() > 0.0001f ? movement : lastMoveDirection, Stats);
+
+        Move((float)gameTime.ElapsedGameTime.TotalSeconds);
     }
 
     private void HandleInput(InputState inputState)
@@ -152,23 +187,27 @@ class Player
             movement.Y = -1.0f;
         if (keyboard.IsKeyDown(InputBindings.Get(InputAction.MoveDown)) || keyboard.IsKeyDown(Keys.Down) || gamePad.IsButtonDown(Buttons.DPadDown))
             movement.Y = 1.0f;
+
+        if (movement.LengthSquared() > 0.0001f)
+            lastMoveDirection = movement;
     }
 
-    private void Move(GameTime gameTime)
+    private void Move(float elapsed)
     {
-        float elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
-
         Vector2 direction = movement;
         if (direction.LengthSquared() > 1.0f)
             direction.Normalize();
 
-        Velocity = direction * (Character.Speed ?? GameConfig.Player.Speed) * Stats.MoveSpeedMultiplier;
+        Vector2 moveVelocity = direction * (Character.Speed ?? GameConfig.Player.Speed)
+            * Stats.MoveSpeedMultiplier * SpeedModifiers.CombinedMultiplier;
+
+        Velocity = Dash.Update(elapsed, moveVelocity, Stats);
         Position += Velocity * elapsed;
 
         if (IsPoweredUp)
             powerUpTime = Math.Max(0.0f, powerUpTime - elapsed);
 
-        if (Velocity.LengthSquared() > 0.0004f)
+        if (Dash.IsDashing || Velocity.LengthSquared() > 0.0004f)
             sprite.PlayAnimation(runAnimation);
         else
             sprite.PlayAnimation(idleAnimation);
@@ -176,7 +215,7 @@ class Player
 
     public void TakeDamage(float damage)
     {
-        if (!IsAlive)
+        if (!IsAlive || IsInvulnerable)
             return;
 
         Health -= damage;

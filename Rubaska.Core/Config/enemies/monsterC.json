@@ -11,6 +11,7 @@
   "damageInterval": 1,
   "separationRadius": 48,
   "separationSpeed": 120,
+  "mass": 5,
   "hitFlashTime": 0.15,
   "xpReward": 1,
   // Blink to a random point within radius around the current position;

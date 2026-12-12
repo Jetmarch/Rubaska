@@ -24,8 +24,23 @@ class CharacterConfig
     /// </summary>
     public string StartingWeapon { get; set; }
 
+    /// <summary>
+    /// Active weapon type key (a file from Config/weapons/ with "active": true)
+    /// equipped in the manual weapon slot at run start.
+    /// </summary>
+    public string StartingActiveWeapon { get; set; }
+
     public float? Speed { get; set; }
     public float? MaxHealth { get; set; }
+
+    /// <summary>Optional per-character override for the base body mass from player.json.</summary>
+    public float? Mass { get; set; }
+
+    /// <summary>
+    /// Optional per-character overrides for the built-in dash ability.
+    /// Unspecified fields fall back to player.json ("dash" section).
+    /// </summary>
+    public DashConfigOverride Dash { get; set; }
 
     public PlayerStats Stats { get; set; } = new PlayerStats();
 
@@ -35,8 +50,19 @@ class CharacterConfig
         Description = other.Description;
         SpriteSet = other.SpriteSet;
         StartingWeapon = other.StartingWeapon;
+        StartingActiveWeapon = other.StartingActiveWeapon;
         Speed = other.Speed;
         MaxHealth = other.MaxHealth;
+        Mass = other.Mass;
+        if (other.Dash != null)
+        {
+            Dash ??= new DashConfigOverride();
+            Dash.CopyFrom(other.Dash);
+        }
+        else
+        {
+            Dash = null;
+        }
         Stats.CopyFrom(other.Stats);
     }
 }

@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Rubaska.Core.Config;
@@ -7,7 +8,7 @@ namespace Rubaska.Core.Weapons;
 /// <summary>
 /// Base class for player weapons. The default implementation is a cooldown
 /// timer that calls <see cref="Fire"/> when it expires; persistent behaviors
-/// (aura, orbitals) override <see cref="Update"/> entirely.
+/// (aura, orbitals) and manually fired active weapons override <see cref="Update"/>.
 /// </summary>
 abstract class Weapon
 {
@@ -20,12 +21,31 @@ abstract class Weapon
     protected readonly WeaponConfig config;
 
     private float cooldownRemaining;
+    private float cooldownDuration = 1f;
 
     /// <summary>Weapon type key from the config file name (e.g. "magicMissile").</summary>
     public string Type { get; }
 
+    public string Name => config.Name;
+
+    public Color TintColor => config.TintColor;
+
+    /// <summary>True when the weapon occupies the manually controlled active slot.</summary>
+    public bool IsActive => config.Active;
+
     /// <summary>Per-instance modifiers stacked by weapon-specific upgrades.</summary>
     public WeaponStats Stats { get; } = new WeaponStats();
+
+    /// <summary>Fraction of the last fire cooldown still remaining (1 = just fired, 0 = ready).</summary>
+    public virtual float CooldownRatio => cooldownDuration > 0f
+        ? MathHelper.Clamp(cooldownRemaining / cooldownDuration, 0f, 1f)
+        : 0f;
+
+    /// <summary>Current and maximum magazine ammo, or null for weapons without a magazine.</summary>
+    public virtual (int Current, int Max)? Ammo => null;
+
+    /// <summary>Fraction of the current reload still remaining (1 = just started, 0 = not reloading).</summary>
+    public virtual float ReloadRatio => 0f;
 
     protected Weapon(string type, WeaponConfig config)
     {
@@ -33,16 +53,39 @@ abstract class Weapon
         this.config = config;
     }
 
+    /// <summary>Called when this weapon enters the player's active slot.</summary>
+    public virtual void OnEquipped(Player player)
+    {
+    }
+
+    /// <summary>Called when this weapon leaves the player's active slot (e.g. replaced).</summary>
+    public virtual void OnUnequipped(Player player)
+    {
+    }
+
     public virtual void Update(GameTime gameTime, WeaponContext context)
     {
-        float elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
-
-        cooldownRemaining -= elapsed;
-        if (cooldownRemaining > 0f)
+        TickCooldown((float)gameTime.ElapsedGameTime.TotalSeconds);
+        if (IsCoolingDown)
             return;
 
-        cooldownRemaining = config.Cooldown * context.Player.Stats.CooldownMultiplier * Stats.CooldownMultiplier;
+        StartCooldown(context);
         Fire(context);
+    }
+
+    protected bool IsCoolingDown => cooldownRemaining > 0f;
+
+    protected void TickCooldown(float elapsed)
+    {
+        if (cooldownRemaining > 0f)
+            cooldownRemaining = Math.Max(0f, cooldownRemaining - elapsed);
+    }
+
+    protected void StartCooldown(WeaponContext context)
+    {
+        cooldownDuration = Math.Max(0.01f,
+            config.Cooldown * context.Player.Stats.CooldownMultiplier * Stats.CooldownMultiplier);
+        cooldownRemaining = cooldownDuration;
     }
 
     protected virtual void Fire(WeaponContext context)

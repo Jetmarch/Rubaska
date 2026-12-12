@@ -11,6 +11,7 @@
   "damageInterval": 1,
   "separationRadius": 48,
   "separationSpeed": 120,
+  "mass": 8,
   "hitFlashTime": 0.15,
   "xpReward": 1,
   // Slime hop: pause, then a straight leap toward the player with spread.

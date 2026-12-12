@@ -217,6 +217,7 @@ public class ScreenManager : DrawableGameComponent
     /// <param name="controllingPlayer">The controlling player, if applicable.</param>
     public void AddScreen(GameScreen screen, PlayerIndex? controllingPlayer)
     {
+        inputState.ResetInput();
         screen.ControllingPlayer = controllingPlayer;
         screen.ScreenManager = this;
         screen.IsExiting = false;
@@ -236,6 +237,8 @@ public class ScreenManager : DrawableGameComponent
     /// <param name="screen">The screen to remove.</param>
     public void RemoveScreen(GameScreen screen)
     {
+        bool wasTopScreen = screens.Count > 0 && screens[^1] == screen;
+
         if (isInitialized)
         {
             screen.UnloadContent();
@@ -243,6 +246,9 @@ public class ScreenManager : DrawableGameComponent
 
         screens.Remove(screen);
         screensToUpdate.Remove(screen);
+
+        if (wasTopScreen)
+            inputState.ResetInput();
 
         if (screens.Count > 0)
         {

@@ -27,4 +27,9 @@ static class HudConstants
 
     public static readonly Color AbilitySlotFrameColor = new Color(255, 255, 255, 96);
     public static readonly Color AbilitySlotBackgroundColor = new Color(0, 0, 0, 96);
+    public static readonly Color ActiveSlotFrameColor = new Color(255, 255, 255, 210);
+    public static readonly Color ActiveSlotOverlayColor = new Color(0, 0, 0, 185);
+
+    public static readonly Color DashSlotReadyFrameColor = new Color(120, 220, 230, 220);
+    public static readonly Color DashIconColor = new Color(110, 210, 230);
 }

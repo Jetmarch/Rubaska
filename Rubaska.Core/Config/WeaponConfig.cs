@@ -12,6 +12,13 @@ class WeaponConfig
 {
     public string Name { get; set; } = "";
     public string Behavior { get; set; } = "projectile";
+
+    /// <summary>
+    /// When true, the weapon goes into the single manually aimed and fired
+    /// active slot instead of firing automatically.
+    /// </summary>
+    public bool Active { get; set; }
+
     public float Cooldown { get; set; } = 1f;
     public float Damage { get; set; } = 1f;
     public string Tint { get; set; } = "#FFFFFF";
@@ -40,8 +47,24 @@ class WeaponConfig
     public float OrbitalAngularSpeedDegrees { get; set; } = 180f;
     public float OrbitalHitCooldown { get; set; } = 0.5f;
 
+    // Sword behavior (uses Radius as the cone range)
+    public float ConeAngleDegrees { get; set; } = 80f;
+
+    // Rifle behavior
+    public int MagazineSize { get; set; } = 25;
+    public float ReloadTime { get; set; } = 1.5f;
+
+    // Spin-up beam behaviors: rayGun (uses Radius as range, BeamWidth as thickness,
+    // TickInterval as damage tick) and minigun (uses Cooldown as shot interval)
+    public float BeamWidth { get; set; } = 18f;
+    public float SpinUpTime { get; set; } = 0.5f;
+    public float SpinDownTime { get; set; } = 0.3f;
+    public float HolsterSpeedMultiplier { get; set; } = 0.85f;
+    public float FiringSpeedMultiplier { get; set; } = 0.25f;
+
     public float Spread => MathHelper.ToRadians(SpreadDegrees);
     public float OrbitalAngularSpeed => MathHelper.ToRadians(OrbitalAngularSpeedDegrees);
+    public float ConeAngle => MathHelper.ToRadians(ConeAngleDegrees);
 
     private Color? cachedTint;
     public Color TintColor => cachedTint ??= ParseTint(Tint);
@@ -71,6 +94,7 @@ class WeaponConfig
     {
         Name = other.Name;
         Behavior = other.Behavior;
+        Active = other.Active;
         Cooldown = other.Cooldown;
         Damage = other.Damage;
         Tint = other.Tint;
@@ -90,5 +114,13 @@ class WeaponConfig
         OrbitalSize = other.OrbitalSize;
         OrbitalAngularSpeedDegrees = other.OrbitalAngularSpeedDegrees;
         OrbitalHitCooldown = other.OrbitalHitCooldown;
+        ConeAngleDegrees = other.ConeAngleDegrees;
+        MagazineSize = other.MagazineSize;
+        ReloadTime = other.ReloadTime;
+        BeamWidth = other.BeamWidth;
+        SpinUpTime = other.SpinUpTime;
+        SpinDownTime = other.SpinDownTime;
+        HolsterSpeedMultiplier = other.HolsterSpeedMultiplier;
+        FiringSpeedMultiplier = other.FiringSpeedMultiplier;
     }
 }

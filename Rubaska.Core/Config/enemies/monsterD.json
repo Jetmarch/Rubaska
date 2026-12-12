@@ -11,6 +11,7 @@
   "damageInterval": 1,
   "separationRadius": 48,
   "separationSpeed": 120,
+  "mass": 20,
   "hitFlashTime": 0.15,
   "xpReward": 1,
   // Bull charge: accelerates toward the player; past turnLockFraction of

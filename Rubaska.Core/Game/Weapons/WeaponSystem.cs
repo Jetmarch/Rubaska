@@ -22,6 +22,9 @@ class WeaponSystem
     private readonly ObjectPool<PlayerProjectile> projectilePool;
     private readonly ObjectPool<DamageZone> zonePool;
 
+    private Weapon activeWeapon;
+    public Weapon ActiveWeapon => activeWeapon;
+
     private Texture2D circleTexture;
     private Texture2D ringTexture;
 
@@ -59,7 +62,19 @@ class WeaponSystem
             return;
         }
 
-        weapons.Add(WeaponFactory.Create(type, config));
+        Weapon weapon = WeaponFactory.Create(type, config);
+        if (weapon.IsActive)
+        {
+            if (activeWeapon != null)
+            {
+                activeWeapon.OnUnequipped(player);
+                weapons.Remove(activeWeapon);
+            }
+            activeWeapon = weapon;
+            activeWeapon.OnEquipped(player);
+        }
+
+        weapons.Add(weapon);
     }
 
     public bool HasWeapon(string type)
@@ -72,10 +87,11 @@ class WeaponSystem
         return weapons.FindAll(weapon => weapon.Type == type);
     }
 
-    public void Update(GameTime gameTime, IReadOnlyList<Enemy> enemies, WorldGrid grid)
+    public void Update(GameTime gameTime, WeaponInput input, IReadOnlyList<Enemy> enemies, WorldGrid grid)
     {
         context.Enemies = enemies;
         context.Grid = grid;
+        context.Input = input;
 
         if (player.IsAlive)
         {

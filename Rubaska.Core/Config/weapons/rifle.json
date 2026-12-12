@@ -1,0 +1,19 @@
+{
+  // Rifle: manually aimed automatic weapon. Fires while the attack input is
+  // held, then reloads when the magazine runs empty (or on manual reload).
+  // "cooldown" is the delay between shots; "spreadDegrees" is total random cone.
+  "name": "Rifle",
+  "behavior": "rifle",
+  "active": true,
+  "cooldown": 0.14,
+  "damage": 0.5,
+  "projectileCount": 1,
+  "projectileSpeed": 650,
+  "projectileRadius": 6,
+  "projectileLifetime": 1.5,
+  "pierce": 0,
+  "spreadDegrees": 4,
+  "magazineSize": 24,
+  "reloadTime": 1.4,
+  "tint": "#FFD75E"
+}

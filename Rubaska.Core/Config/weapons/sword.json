@@ -1,0 +1,12 @@
+{
+  // Sword: manually aimed melee weapon. Damages every enemy inside a cone of
+  // "coneAngleDegrees" within "radius" pixels in front of the player.
+  "name": "Sword",
+  "behavior": "sword",
+  "active": true,
+  "cooldown": 0.6,
+  "damage": 1.5,
+  "radius": 110,
+  "coneAngleDegrees": 90,
+  "tint": "#E8F0FF"
+}

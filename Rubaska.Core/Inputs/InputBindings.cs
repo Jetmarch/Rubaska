@@ -16,6 +16,9 @@ public enum InputAction
     Confirm,
     Cancel,
     Pause,
+    Attack,
+    Reload,
+    Dash,
 }
 
 /// <summary>
@@ -69,6 +72,9 @@ public static class InputBindings
         InputAction.Confirm => Keys.Enter,
         InputAction.Cancel => Keys.Escape,
         InputAction.Pause => Keys.Escape,
+        InputAction.Attack => Keys.Space,
+        InputAction.Reload => Keys.T,
+        InputAction.Dash => Keys.LeftShift,
         _ => Keys.None,
     };
 
@@ -131,6 +137,9 @@ public static class InputBindings
         InputAction.Confirm => Localization.Resources.ActionConfirm,
         InputAction.Cancel => Localization.Resources.ActionCancel,
         InputAction.Pause => Localization.Resources.ActionPause,
+        InputAction.Attack => Localization.Resources.ActionAttack,
+        InputAction.Reload => Localization.Resources.ActionReload,
+        InputAction.Dash => Localization.Resources.ActionDash,
         _ => action.ToString(),
     };
 }

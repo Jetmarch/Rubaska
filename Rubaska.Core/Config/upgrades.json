@@ -26,6 +26,27 @@
     "effect": "maxHealth",
     "value": 1
   },
+  "dashReflexes": {
+    "name": "Dash Reflexes",
+    "description": "-12% dash cooldown",
+    "target": "player",
+    "effect": "dashCooldown",
+    "value": -0.12
+  },
+  "dashMomentum": {
+    "name": "Dash Momentum",
+    "description": "+15% dash distance",
+    "target": "player",
+    "effect": "dashDistance",
+    "value": 0.15
+  },
+  "heavyweight": {
+    "name": "Heavyweight",
+    "description": "+20% body mass (push lighter enemies)",
+    "target": "player",
+    "effect": "mass",
+    "value": 0.20
+  },
 
   // Weapon
   "sharpening": {
@@ -114,6 +135,38 @@
     "target": "weapon",
     "effect": "grantWeapon",
     "weapon": "fireZone",
+    "weight": 1.5
+  },
+  "grantSword": {
+    "name": "Active Weapon: Sword",
+    "description": "Equips a Sword in your active weapon slot (replaces current)",
+    "target": "weapon",
+    "effect": "grantWeapon",
+    "weapon": "sword",
+    "weight": 1.5
+  },
+  "grantRifle": {
+    "name": "Active Weapon: Rifle",
+    "description": "Equips a Rifle in your active weapon slot (replaces current)",
+    "target": "weapon",
+    "effect": "grantWeapon",
+    "weapon": "rifle",
+    "weight": 1.5
+  },
+  "grantRayGun": {
+    "name": "Active Weapon: Ray Gun",
+    "description": "Equips a Ray Gun in your active weapon slot (replaces current)",
+    "target": "weapon",
+    "effect": "grantWeapon",
+    "weapon": "rayGun",
+    "weight": 1.5
+  },
+  "grantMinigun": {
+    "name": "Active Weapon: Minigun",
+    "description": "Equips a Minigun in your active weapon slot (replaces current)",
+    "target": "weapon",
+    "effect": "grantWeapon",
+    "weapon": "minigun",
     "weight": 1.5
   },
 
@@ -251,5 +304,125 @@
     "effect": "weaponCooldown",
     "weapon": "fireZone",
     "value": -0.15
+  },
+
+  // Sword (offered only while owned)
+  "swordDamage": {
+    "name": "Honed Edge",
+    "description": "+25% sword damage",
+    "target": "weapon",
+    "effect": "weaponDamage",
+    "weapon": "sword",
+    "value": 0.25
+  },
+  "swordRapid": {
+    "name": "Swift Strikes",
+    "description": "-15% sword cooldown",
+    "target": "weapon",
+    "effect": "weaponCooldown",
+    "weapon": "sword",
+    "value": -0.15
+  },
+  "swordReach": {
+    "name": "Long Reach",
+    "description": "+15% sword range",
+    "target": "weapon",
+    "effect": "weaponArea",
+    "weapon": "sword",
+    "value": 0.15
+  },
+
+  // Rifle (offered only while owned)
+  "rifleDamage": {
+    "name": "High-Caliber Rounds",
+    "description": "+20% rifle damage",
+    "target": "weapon",
+    "effect": "weaponDamage",
+    "weapon": "rifle",
+    "value": 0.20
+  },
+  "rifleRapid": {
+    "name": "Rapid Handling",
+    "description": "-12% rifle fire interval and reload time",
+    "target": "weapon",
+    "effect": "weaponCooldown",
+    "weapon": "rifle",
+    "value": -0.12
+  },
+  "riflePierce": {
+    "name": "Armor-Piercing Rounds",
+    "description": "Rifle bullets pierce +1 enemy",
+    "target": "weapon",
+    "effect": "weaponPierce",
+    "weapon": "rifle",
+    "value": 1
+  },
+  "rifleSplit": {
+    "name": "Twin Barrel",
+    "description": "+1 bullet per rifle shot",
+    "target": "weapon",
+    "effect": "weaponProjectiles",
+    "weapon": "rifle",
+    "value": 1
+  },
+
+  // Ray Gun (offered only while owned)
+  "rayGunDamage": {
+    "name": "Heavy Rounds",
+    "description": "+20% ray gun damage",
+    "target": "weapon",
+    "effect": "weaponDamage",
+    "weapon": "rayGun",
+    "value": 0.20
+  },
+  "rayGunSpin": {
+    "name": "Overclocked Motor",
+    "description": "-15% ray gun spin-up and tick interval",
+    "target": "weapon",
+    "effect": "weaponCooldown",
+    "weapon": "rayGun",
+    "value": -0.15
+  },
+  "rayGunReach": {
+    "name": "Focused Stream",
+    "description": "+15% ray gun beam range and width",
+    "target": "weapon",
+    "effect": "weaponArea",
+    "weapon": "rayGun",
+    "value": 0.15
+  },
+
+  // Minigun (offered only while owned)
+  "minigunDamage": {
+    "name": "Heavy Tracers",
+    "description": "+20% minigun damage",
+    "target": "weapon",
+    "effect": "weaponDamage",
+    "weapon": "minigun",
+    "value": 0.20
+  },
+  "minigunSpin": {
+    "name": "High-Speed Motor",
+    "description": "-15% minigun spin-up and fire interval",
+    "target": "weapon",
+    "effect": "weaponCooldown",
+    "weapon": "minigun",
+    "value": -0.15
+  },
+  "minigunPierce": {
+    "name": "Penetrating Tracers",
+    "description": "Minigun beams pierce +1 enemy",
+    "target": "weapon",
+    "effect": "weaponPierce",
+    "weapon": "minigun",
+    "value": 1
+  },
+  "minigunReach": {
+    "name": "Long-Range Tracers",
+    "description": "+15% minigun beam range and width",
+    "target": "weapon",
+    "effect": "weaponArea",
+    "weapon": "minigun",
+    "value": 0.15
   }
 }

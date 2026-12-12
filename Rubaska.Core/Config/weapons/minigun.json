@@ -1,0 +1,22 @@
+{
+  // Minigun: manually aimed stream of fast hitscan tracer beams. Spins up
+  // before firing, stops at the first enemy on each beam's line (unless
+  // pierced), and slows the player both while carried ("holsterSpeedMultiplier")
+  // and while the trigger is held ("firingSpeedMultiplier", applied instead of
+  // the carry penalty). "cooldown" is the delay between shots;
+  // "radius" is the beam length; "beamWidth" is the tracer thickness.
+  "name": "Minigun",
+  "behavior": "minigun",
+  "active": true,
+  "cooldown": 0.08,
+  "damage": 0.6,
+  "radius": 380,
+  "beamWidth": 6,
+  "spreadDegrees": 7,
+  "pierce": 0,
+  "spinUpTime": 0.5,
+  "spinDownTime": 0.3,
+  "holsterSpeedMultiplier": 0.85,
+  "firingSpeedMultiplier": 0.25,
+  "tint": "#FFD75E"
+}

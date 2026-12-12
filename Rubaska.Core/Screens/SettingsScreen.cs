@@ -421,7 +421,7 @@ class SettingsScreen : GameScreen
 
     private void BuildControlsPage(Panel page)
     {
-        float y = 6;
+        float y = 0;
         foreach (InputAction action in Enum.GetValues<InputAction>())
         {
             var label = new Label
@@ -429,7 +429,7 @@ class SettingsScreen : GameScreen
                 X = 100,
                 Y = y,
                 Width = 280,
-                Height = 34,
+                Height = 24,
                 Text = InputBindings.GetDisplayName(action),
             };
             page.AddChild(label);
@@ -439,31 +439,31 @@ class SettingsScreen : GameScreen
                 X = 400,
                 Y = y,
                 Width = 200,
-                Height = 34,
+                Height = 24,
             };
             InputAction captured = action;
             button.Click += (s, e) => StartCapture(captured);
             page.AddChild(button);
             bindingButtons[action] = button;
 
-            y += 36;
+            y += 26;
         }
 
         gamepadHintLabel = new Label
         {
             X = 100,
-            Y = y + 4,
+            Y = y + 2,
             Width = 480,
-            Height = 24,
+            Height = 22,
         };
         page.AddChild(gamepadHintLabel);
 
         resetBindingsButton = new Button
         {
             X = 240,
-            Y = y + 34,
+            Y = y + 26,
             Width = 200,
-            Height = 32,
+            Height = 28,
         };
         resetBindingsButton.Click += (s, e) =>
         {

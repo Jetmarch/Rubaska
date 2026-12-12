@@ -17,6 +17,9 @@ class EnemyProjectile : Projectile
     /// </summary>
     public bool TryHit(Player player, float damageMultiplier)
     {
+        if (player.IsInvulnerable)
+            return false;
+
         if (!Collision2D.IntersectsCircle(player.BoundingRectangle, Position, Radius))
             return false;
 

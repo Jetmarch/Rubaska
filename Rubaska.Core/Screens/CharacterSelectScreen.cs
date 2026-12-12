@@ -60,6 +60,10 @@ class CharacterSelectScreen : MenuScreen
         if (weaponName != null)
             lines.Add($"{Resources.Weapon}: {weaponName}");
 
+        string activeWeaponName = GameConfig.GetWeapon(character.StartingActiveWeapon)?.Name;
+        if (activeWeaponName != null)
+            lines.Add($"{Resources.ActiveWeapon}: {activeWeaponName}");
+
         float speed = character.Speed ?? GameConfig.Player.Speed;
         float maxHealth = character.MaxHealth ?? GameConfig.Player.MaxHealth;
         lines.Add($"{Resources.Speed}: {speed:0}   {Resources.Health}: {maxHealth:0}");

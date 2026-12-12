@@ -21,6 +21,14 @@ static class WeaponFactory
                 return new GroundZoneWeapon(type, config);
             case "orbital":
                 return new OrbitalWeapon(type, config);
+            case "sword":
+                return new SwordWeapon(type, config);
+            case "rifle":
+                return new RifleWeapon(type, config);
+            case "rayGun":
+                return new RayGunWeapon(type, config);
+            case "minigun":
+                return new MinigunWeapon(type, config);
             default:
                 Console.WriteLine($"Unknown weapon behavior '{config.Behavior}', falling back to projectile.");
                 return new ProjectileWeapon(type, config);

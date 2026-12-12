@@ -5,6 +5,17 @@ using Microsoft.Xna.Framework;
 namespace Rubaska.Core.Weapons;
 
 /// <summary>
+/// Per-frame input for the player's active weapon: world-space aim direction,
+/// whether the attack input is held and whether reload was pressed this frame.
+/// </summary>
+struct WeaponInput
+{
+    public Vector2 AimDirection;
+    public bool AttackHeld;
+    public bool ReloadPressed;
+}
+
+/// <summary>
 /// Everything a weapon needs each frame: the player, the enemy list,
 /// the spatial grid for broad-phase queries, and the pools + collections
 /// that fired projectiles and zones come from.
@@ -20,6 +31,7 @@ class WeaponContext
     public List<Enemy> QueryBuffer { get; set; }
     public ObjectPool<PlayerProjectile> ProjectilePool { get; set; }
     public ObjectPool<DamageZone> ZonePool { get; set; }
+    public WeaponInput Input { get; set; }
 
     public PlayerProjectile SpawnProjectile(Vector2 position, Vector2 direction, float speed,
         float damage, float radius, float lifetime, int pierce, Color color)

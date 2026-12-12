@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Rubaska.Core.Config;
 using Rubaska.Core.Enemies;
+using Rubaska.Core.Physics;
 
 namespace Rubaska.Core;
 
@@ -17,7 +18,7 @@ namespace Rubaska.Core;
 /// <see cref="Reset"/> re-initializes an instance for a (possibly different)
 /// enemy type.
 /// </summary>
-class Enemy
+class Enemy : ICollisionBody
 {
     private readonly ContentManager content;
 
@@ -54,6 +55,7 @@ class Enemy
     public float VisualYOffset { get; internal set; }
 
     public float Health { get; private set; }
+    public float Mass => Config.Mass;
     public float XpReward => Config.XpReward;
     public float SeparationRadius => Config.SeparationRadius;
     public float AttackConeHalfAngle => Config.AttackConeHalfAngle;

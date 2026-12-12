@@ -17,6 +17,10 @@ class EnemyConfig
     public float DamageInterval { get; set; } = 1f;
     public float SeparationRadius { get; set; } = 48f;
     public float SeparationSpeed { get; set; } = 120f;
+
+    /// <summary>Body mass for player collisions: the heavier body pushes the lighter one.</summary>
+    public float Mass { get; set; } = 10f;
+
     public float HitFlashTime { get; set; } = 0.15f;
     public float XpReward { get; set; } = 1f;
 
@@ -75,6 +79,7 @@ class EnemyConfig
         DamageInterval = other.DamageInterval;
         SeparationRadius = other.SeparationRadius;
         SeparationSpeed = other.SeparationSpeed;
+        Mass = other.Mass;
         HitFlashTime = other.HitFlashTime;
         XpReward = other.XpReward;
         Movement = other.Movement;
