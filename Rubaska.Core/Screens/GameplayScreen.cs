@@ -146,6 +146,10 @@ partial class GameplayScreen : GameScreen
         {
             ScreenManager.AddScreen(new PauseScreen(), ControllingPlayer);
         }
+        else if (!playerDied && inputState.IsNewKeyPress(Keys.F1, ControllingPlayer, out _))
+        {
+            ScreenManager.AddScreen(new DebugMenuScreen(arenaScene.Player, arenaScene.Upgrades), ControllingPlayer);
+        }
         else
         {
             arenaScene.Update(gameTime, inputState);

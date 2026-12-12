@@ -50,7 +50,8 @@ class Player : ICollisionBody
 
     private readonly DashConfig dashConfig = new DashConfig();
     public DashAbility Dash { get; private set; }
-    public bool IsInvulnerable => Dash.IsInvulnerable;
+    public bool DebugInvulnerable { get; set; }
+    public bool IsInvulnerable => DebugInvulnerable || Dash.IsInvulnerable;
 
     public CharacterConfig Character { get; }
 
@@ -276,6 +277,10 @@ class Player : ICollisionBody
             float t = ((float)gameTime.TotalGameTime.TotalSeconds + powerUpTime / GameConfig.Player.MaxPowerUpTime) * 20.0f;
             int colorIndex = (int)t % poweredUpColors.Length;
             color = poweredUpColors[colorIndex];
+        }
+        else if (DebugInvulnerable)
+        {
+            color = Color.LightGreen;
         }
         else
         {
