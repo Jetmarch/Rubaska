@@ -541,6 +541,25 @@ public class InputState
     }
 
     /// <summary>
+    /// Checks whether the item-use input is currently held
+    /// (the bound keyboard key or the gamepad left trigger).
+    /// </summary>
+    public bool IsUseItemHeld(PlayerIndex? controllingPlayer = null)
+    {
+        int start = controllingPlayer.HasValue ? (int)controllingPlayer.Value : 0;
+        int end = controllingPlayer.HasValue ? start + 1 : MaxInputs;
+        for (int i = start; i < end; i++)
+        {
+            if (CurrentGamePadStates[i].IsConnected && CurrentGamePadStates[i].Triggers.Left > 0.5f)
+                return true;
+            if (CurrentKeyboardStates[i].IsKeyDown(InputBindings.Get(InputAction.UseItem)))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Updates the matrix used to transform input coordinates.
     /// </summary>
     /// <param name="inputTransformation">The transformation matrix to apply.</param>

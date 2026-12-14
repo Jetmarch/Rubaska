@@ -13,7 +13,8 @@ class EnemyProjectile : Projectile
 
     /// <summary>
     /// Applies damage to the player if the projectile touches them and
-    /// deactivates the projectile.
+    /// deactivates the projectile. Projectiles swallowed by a raised shield
+    /// cone are deactivated without dealing damage.
     /// </summary>
     public bool TryHit(Player player, float damageMultiplier)
     {
@@ -22,6 +23,12 @@ class EnemyProjectile : Projectile
 
         if (!Collision2D.IntersectsCircle(player.BoundingRectangle, Position, Radius))
             return false;
+
+        if (player.IsDamageBlockedFrom(Position))
+        {
+            Deactivate();
+            return true;
+        }
 
         player.TakeDamage(Damage * damageMultiplier);
         Deactivate();

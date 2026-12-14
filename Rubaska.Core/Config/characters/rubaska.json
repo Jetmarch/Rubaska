@@ -5,6 +5,8 @@
   // "startingPassiveWeapon" (optional): passive automatic weapon type key from
   //   Config/weapons/; omitted = starts without a passive weapon.
   // "startingActiveWeapon" (optional): manually aimed weapon type key from Config/weapons/.
+  // "startingItem" (optional): item type key from Config/items/ for the additional
+  //   item slot; omitted = starts without an item.
   // "speed" / "maxHealth" / "mass" (optional): override player.json values.
   // "dash" (optional): per-character overrides for player.json "dash"
   //   ("distance", "duration", "cooldown", "weightBonus"); omitted fields
@@ -12,7 +14,8 @@
   // "stats": starting PlayerStats modifiers (multipliers start at 1,
   //   bonuses at 0); upgrades stack on top of them.
   "name": "Rubaska",
-  "description": "Balanced fighter. Starts with Magic Missile and a Ray Gun.",
+  "description": "Balanced fighter. Starts with Magic Missile, a Ray Gun and a Shield.",
   "startingPassiveWeapon": "magicMissile",
-  "startingActiveWeapon": "rayGun"
+  "startingActiveWeapon": "rayGun",
+  "startingItem": "shield"
 }

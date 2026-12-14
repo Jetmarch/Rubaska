@@ -30,6 +30,12 @@ class CharacterConfig
     /// </summary>
     public string StartingActiveWeapon { get; set; }
 
+    /// <summary>
+    /// Item type key (a file from Config/items/) equipped in the additional item
+    /// slot at run start. When null or empty, the character starts without an item.
+    /// </summary>
+    public string StartingItem { get; set; }
+
     public float? Speed { get; set; }
     public float? MaxHealth { get; set; }
 
@@ -51,6 +57,7 @@ class CharacterConfig
         SpriteSet = other.SpriteSet;
         StartingPassiveWeapon = other.StartingPassiveWeapon;
         StartingActiveWeapon = other.StartingActiveWeapon;
+        StartingItem = other.StartingItem;
         Speed = other.Speed;
         MaxHealth = other.MaxHealth;
         Mass = other.Mass;

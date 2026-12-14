@@ -1,0 +1,10 @@
+{
+  // Passive item. One-shot: when the player's health drops to 0, the capsule
+  // is consumed to restore "healFraction" of max health and save the player
+  // from death. The item slot empties afterwards.
+  "name": "Med Capsule",
+  "behavior": "medCapsule",
+  "active": false,
+  "tint": "#6FE08A",
+  "healFraction": 0.5
+}

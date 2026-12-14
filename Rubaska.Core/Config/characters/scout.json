@@ -1,8 +1,9 @@
 {
   "name": "Scout",
-  "description": "Fast but fragile. Starts with Orbitals and a Rifle, moves 15% quicker.",
+  "description": "Fast but fragile. Starts with Orbitals, a Rifle and a Med Capsule, moves 15% quicker.",
   "startingPassiveWeapon": "orbitals",
   "startingActiveWeapon": "rifle",
+  "startingItem": "medCapsule",
   "maxHealth": 3,
   "mass": 8,
   "dash": {

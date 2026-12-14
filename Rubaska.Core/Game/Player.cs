@@ -7,6 +7,7 @@ using Microsoft.Xna.Framework.Input;
 using Rubaska.Core.Abilities;
 using Rubaska.Core.Config;
 using Rubaska.Core.Inputs;
+using Rubaska.Core.Items;
 using Rubaska.Core.Physics;
 
 namespace Rubaska.Core;
@@ -52,6 +53,9 @@ class Player : ICollisionBody
     public DashAbility Dash { get; private set; }
     public bool DebugInvulnerable { get; set; }
     public bool IsInvulnerable => DebugInvulnerable || Dash.IsInvulnerable;
+
+    /// <summary>The item in the player's additional item slot, or null when the slot is empty.</summary>
+    public Item Item { get; private set; }
 
     public CharacterConfig Character { get; }
 
@@ -144,6 +148,7 @@ class Player : ICollisionBody
         Stats.CopyFrom(Character.Stats);
         SpeedModifiers.Clear();
         Dash.Reset();
+        Item = null;
         lastMoveDirection = Vector2.UnitX;
         Health = MaxHealth;
         Level = 1;
@@ -214,9 +219,35 @@ class Player : ICollisionBody
             sprite.PlayAnimation(idleAnimation);
     }
 
-    public void TakeDamage(float damage)
+    /// <summary>
+    /// Equips an item in the additional item slot, replacing (and unequipping)
+    /// the current one.
+    /// </summary>
+    public void EquipItem(Item item)
+    {
+        Item?.OnUnequipped(this);
+        Item = item;
+        Item?.OnEquipped(this);
+    }
+
+    /// <summary>Empties the item slot, e.g. when a one-shot item is consumed.</summary>
+    public void ConsumeItem()
+    {
+        EquipItem(null);
+    }
+
+    /// <summary>True when the equipped item blocks damage from the given world position (a raised shield cone).</summary>
+    public bool IsDamageBlockedFrom(Vector2 sourcePosition)
+    {
+        return Item != null && Item.BlocksDamageFrom(sourcePosition);
+    }
+
+    public void TakeDamage(float damage, Vector2? sourcePosition = null)
     {
         if (!IsAlive || IsInvulnerable)
+            return;
+
+        if (sourcePosition.HasValue && IsDamageBlockedFrom(sourcePosition.Value))
             return;
 
         Health -= damage;
@@ -224,6 +255,10 @@ class Player : ICollisionBody
         if (Health <= 0)
         {
             Health = 0;
+
+            if (Item != null && Item.TryPreventDeath(this))
+                return;
+
             OnKilled();
         }
     }

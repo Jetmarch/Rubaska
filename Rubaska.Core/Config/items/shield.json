@@ -1,0 +1,11 @@
+{
+  // Active item. Hold the item input (default E / gamepad LT) to raise a
+  // shield cone facing the aim direction. Damage from sources inside the
+  // cone (enemy contact attacks and enemy projectiles) is blocked.
+  "name": "Shield",
+  "behavior": "shield",
+  "active": true,
+  "tint": "#4AA3FF",
+  "radius": 120,
+  "coneAngleDegrees": 100
+}

@@ -369,6 +369,9 @@
   <data name="ActionDash" xml:space="preserve">
     <value>Esquive</value>
   </data>
+  <data name="ActionUseItem" xml:space="preserve">
+    <value>Utiliser l'objet (objet actif)</value>
+  </data>
   <data name="ActiveWeapon" xml:space="preserve">
     <value>Arme active</value>
   </data>

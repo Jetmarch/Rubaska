@@ -8,6 +8,7 @@ using Rubaska.Core.Config;
 using Rubaska.Core.Debugging;
 using Rubaska.Core.Enemies;
 using Rubaska.Core.Inputs;
+using Rubaska.Core.Items;
 using Rubaska.Core.Physics;
 using Rubaska.Core.Upgrades;
 using Rubaska.Core.Weapons;
@@ -34,6 +35,8 @@ class ArenaScene
     private EnemyProjectileManager _enemyProjectiles;
     private EnemyContext _enemyContext;
     private BodyCollisionResolver _collisionResolver;
+    private ItemContext _itemContext;
+    private Texture2D _itemCircleTexture;
 
 	// TODO: Create EnemyManager. It will hold active enemies and enemies object pool
     private ObjectPool<Enemy> _enemyPool;
@@ -65,6 +68,11 @@ class ArenaScene
             _weaponSystem.AddWeapon(character.StartingPassiveWeapon);
         if (!string.IsNullOrEmpty(character.StartingActiveWeapon))
             _weaponSystem.AddWeapon(character.StartingActiveWeapon);
+
+        _itemContext = new ItemContext { Player = _player };
+        _itemCircleTexture = TextureFactory.CreateCircle(graphicsDevice, 64, false);
+        if (!string.IsNullOrEmpty(character.StartingItem))
+            EquipStartingItem(character.StartingItem);
 
         _upgrades = new UpgradeManager(_player, _weaponSystem);
         _board = new UpgradeBoard();
@@ -156,7 +164,15 @@ class ArenaScene
             _enemies.RemoveAt(i);
         }
 
-        _weaponSystem.Update(gameTime, ReadWeaponInput(inputState), _enemies, _grid);
+        WeaponInput weaponInput = ReadWeaponInput(inputState);
+        _weaponSystem.Update(gameTime, weaponInput, _enemies, _grid);
+
+        _itemContext.Input = new ItemInput
+        {
+            AimDirection = weaponInput.AimDirection,
+            UseItemHeld = inputState.IsUseItemHeld() && !_player.Dash.IsDashing,
+        };
+        _player.Item?.Update(gameTime, _itemContext);
 
         _enemyProjectiles.Update(gameTime, _player, _upgrades);
 
@@ -204,6 +220,20 @@ class ArenaScene
             AttackHeld = inputState.IsAttackHeld() && !_player.Dash.IsDashing,
             ReloadPressed = inputState.IsReloadPressed(),
         };
+    }
+
+    private void EquipStartingItem(string itemType)
+    {
+        ItemConfig config = GameConfig.GetItem(itemType);
+        if (config == null)
+        {
+            Console.WriteLine($"Unknown item type '{itemType}'.");
+            return;
+        }
+
+        Item item = ItemFactory.Create(itemType, config);
+        if (item != null)
+            _player.EquipItem(item);
     }
 
     private void OnWorldSizeChanged(WorldSizeChanged evt)
@@ -316,6 +346,8 @@ class ArenaScene
         DrawWorldBorder(spriteBatch);
 
         _weaponSystem.DrawUnder(gameTime, spriteBatch);
+
+        _player.Item?.DrawUnder(gameTime, spriteBatch, _itemCircleTexture);
 
         foreach (Enemy enemy in _enemies)
             enemy.Draw(gameTime, spriteBatch);

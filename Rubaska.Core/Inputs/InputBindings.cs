@@ -19,6 +19,7 @@ public enum InputAction
     Attack,
     Reload,
     Dash,
+    UseItem,
 }
 
 /// <summary>
@@ -75,6 +76,7 @@ public static class InputBindings
         InputAction.Attack => Keys.Space,
         InputAction.Reload => Keys.T,
         InputAction.Dash => Keys.LeftShift,
+        InputAction.UseItem => Keys.E,
         _ => Keys.None,
     };
 
@@ -140,6 +142,7 @@ public static class InputBindings
         InputAction.Attack => Localization.Resources.ActionAttack,
         InputAction.Reload => Localization.Resources.ActionReload,
         InputAction.Dash => Localization.Resources.ActionDash,
+        InputAction.UseItem => Localization.Resources.ActionUseItem,
         _ => action.ToString(),
     };
 }

@@ -62,6 +62,15 @@ Guidelines for AI agents working in this repository.
 - Every character has the built-in dash (`DashAbility` in `Game/Abilities/DashAbility.cs`, owned by `Player`): a fixed-distance burst along the current move input or the last move direction when standing still, granting invulnerability (`Player.IsInvulnerable`) and blocking active-weapon attacks (`AttackHeld` is suppressed in `ArenaScene.ReadWeaponInput`) for its duration
 - Balance lives in `DashConfig` (`Config/DashConfig.cs`): defaults in `player.json` `"dash"` (`distance`, `duration`, `cooldown`, `weightBonus`), optionally overridden per field in `characters/<type>.json` `"dash"` via `DashConfigOverride`; `DashAbility` reads the live config and `Player.Stats` (`DashCooldownMultiplier`, `DashDistanceMultiplier`)
 
+## Player item slot
+
+- The player has one additional item slot (`Player.Item`, empty = null) next to the weapon slots; an item is either active (engaged through the item input) or passive (works while equipped). Equipping another item replaces the current one (`Player.EquipItem` brackets the swap with `Item.OnEquipped`/`OnUnequipped`; `Player.ConsumeItem` empties the slot, used by one-shot items)
+- Item definitions live in `Config/items/<id>.json` (`ItemConfig`: `name`, `behavior`, `active`, `tint`, behavior-specific fields) and are loaded by `GameConfig.Items` like weapons/enemies; `ItemFactory` picks the behavior class by the `"behavior"` key. Built-in keys: `shield` (active), `medCapsule` (passive); unknown behaviors are rejected with a console message
+- `characters/<type>.json` `"startingItem"` equips an item at run start (`ArenaScene` equips it after the starting weapons)
+- The shield is held up while the item input is held (`InputState.IsUseItemHeld` — rebindable `InputAction.UseItem`, default E, gamepad left trigger); the cone faces the same world-space aim as the active weapon (`ItemInput`/`ItemContext` are fed next to `WeaponSystem.Update` in `ArenaScene`). While raised it blocks contact damage from sources inside its cone (`Player.TakeDamage(damage, sourcePosition)` + `Collision2D.IsPointInCone`) and `EnemyProjectile.TryHit` deactivates projectiles swallowed by the cone
+- The med capsule is one-shot: `Player.TakeDamage` zeroes health, then asks `Item.TryPreventDeath` before killing the player — the capsule heals `healFraction` of max health, plays the power-up feedback and consumes itself; only if no item prevents death does `PlayerDied` fire
+- The HUD's third ability slot (`HudConstants.AbilitySlotCount`) draws the equipped item (tint icon + name above the slot) and highlights while an active item is engaged (`Item.IsEngaged`)
+
 ## Mass and body collisions
 
 - `Player` and `Enemy` implement `ICollisionBody` (`Game/Physics/ICollisionBody.cs`); `BodyCollisionResolver` (`Game/Physics/BodyCollisionResolver.cs`) resolves player-vs-enemy overlap after movement and world clamps, querying neighbors through `WorldGrid`

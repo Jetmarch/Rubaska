@@ -2,6 +2,7 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Rubaska.Core.Config;
+using Rubaska.Core.Items;
 using Rubaska.Core.Weapons;
 
 namespace Rubaska.Core;
@@ -96,6 +97,7 @@ class Hud
         int slotY = (int)screenSize.Y - HudConstants.Margin - HudConstants.AbilitySlotSize;
 
         Weapon activeWeapon = weaponSystem.ActiveWeapon;
+        Item item = player.Item;
 
         for (int i = 0; i < HudConstants.AbilitySlotCount; i++)
         {
@@ -104,12 +106,15 @@ class Hud
                 slotY, HudConstants.AbilitySlotSize, HudConstants.AbilitySlotSize);
             bool isActiveSlot = i == 0 && activeWeapon != null;
             bool isDashSlot = i == 1;
+            bool isItemSlot = i == 2 && item != null;
 
             Color frameColor = HudConstants.AbilitySlotFrameColor;
             if (isActiveSlot)
                 frameColor = HudConstants.ActiveSlotFrameColor;
             else if (isDashSlot && player.Dash.CooldownRatio <= 0f)
                 frameColor = HudConstants.DashSlotReadyFrameColor;
+            else if (isItemSlot && item.IsEngaged)
+                frameColor = HudConstants.ActiveSlotFrameColor;
 
             spriteBatch.Draw(blankTexture, frame, frameColor);
 
@@ -122,6 +127,8 @@ class Hud
                 DrawActiveWeaponSlot(spriteBatch, frame, background, activeWeapon);
             else if (isDashSlot)
                 DrawDashSlot(spriteBatch, background);
+            else if (isItemSlot)
+                DrawItemSlot(spriteBatch, frame, background, item);
         }
     }
 
@@ -159,6 +166,19 @@ class Hud
             frame.Center.Y - nameSize.Y / 2f);
         spriteBatch.DrawString(font, weapon.Name, namePosition + Vector2.One, Color.Black);
         spriteBatch.DrawString(font, weapon.Name, namePosition, Color.White);
+    }
+
+    private void DrawItemSlot(SpriteBatch spriteBatch, Rectangle frame, Rectangle background, Item item)
+    {
+        Rectangle icon = new Rectangle(background.X + 4, background.Y + 4, background.Width - 8, 8);
+        spriteBatch.Draw(blankTexture, icon, item.TintColor);
+
+        Vector2 nameSize = font.MeasureString(item.Name);
+        Vector2 namePosition = new Vector2(
+            frame.Center.X - nameSize.X / 2f,
+            frame.Y - nameSize.Y - 4f);
+        spriteBatch.DrawString(font, item.Name, namePosition + Vector2.One, Color.Black);
+        spriteBatch.DrawString(font, item.Name, namePosition, Color.White);
     }
 
     private void DrawCooldownOverlay(SpriteBatch spriteBatch, Rectangle background, float ratio)

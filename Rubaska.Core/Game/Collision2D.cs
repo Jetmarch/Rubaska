@@ -20,6 +20,24 @@ static class Collision2D
     }
 
     /// <summary>
+    /// Point-in-cone test: <paramref name="direction"/> must be normalized,
+    /// <paramref name="cosHalfAngle"/> is the cosine of the cone half-angle.
+    /// Used by cone-shaped effects such as the shield item.
+    /// </summary>
+    public static bool IsPointInCone(Vector2 origin, Vector2 direction, float range, float cosHalfAngle, Vector2 point)
+    {
+        Vector2 offset = point - origin;
+        float distanceSquared = offset.LengthSquared();
+        if (distanceSquared > range * range)
+            return false;
+
+        if (distanceSquared < 0.0001f)
+            return true;
+
+        return Vector2.Dot(offset, direction) / MathF.Sqrt(distanceSquared) >= cosHalfAngle;
+    }
+
+    /// <summary>
     /// Thick segment (capsule of half-width <paramref name="radius"/>) against
     /// a rectangle. Used by beam weapons such as the ray gun and minigun.
     /// </summary>

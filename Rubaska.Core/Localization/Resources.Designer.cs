@@ -715,6 +715,15 @@ namespace Rubaska.Core.Localization {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Use Item (Active Item).
+        /// </summary>
+        internal static string ActionUseItem {
+            get {
+                return ResourceManager.GetString("ActionUseItem", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Active Weapon.
         /// </summary>
         internal static string ActiveWeapon {

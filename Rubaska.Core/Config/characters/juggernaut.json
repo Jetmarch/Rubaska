@@ -6,6 +6,8 @@
   // "startingPassiveWeapon" (optional): passive automatic weapon type key from
   //   Config/weapons/; omitted = starts without a passive weapon.
   // "startingActiveWeapon" (optional): manually aimed weapon type key from Config/weapons/.
+  // "startingItem" (optional): item type key from Config/items/ for the additional
+  //   item slot; omitted = starts without an item.
   // "speed" / "maxHealth" / "mass" (optional): override player.json values.
   // "dash" (optional): per-character overrides for player.json "dash"
   //   ("distance", "duration", "cooldown", "weightBonus"); omitted fields
@@ -13,8 +15,9 @@
   // "stats": starting PlayerStats modifiers (multipliers start at 1,
   //   bonuses at 0); upgrades stack on top of them.
   "name": "Juggernaut",
-  "description": "Heavy fighter. Starts with minigun",
+  "description": "Heavy fighter. Starts with a minigun and a Shield.",
   "startingActiveWeapon": "minigun",
+  "startingItem": "shield",
   "mass": 15,
   "dash": {
     "distance": 200

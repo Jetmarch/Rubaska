@@ -38,7 +38,7 @@ class ContactAttack : EnemyAttack
         if (!IsInAttackCone(enemy, player.Position))
             return;
 
-        player.TakeDamage(enemy.Config.ContactDamage * context.Upgrades.EnemyDamageMultiplier);
+        player.TakeDamage(enemy.Config.ContactDamage * context.Upgrades.EnemyDamageMultiplier, enemy.Position);
         damageCooldown = enemy.Config.DamageInterval;
     }
 

@@ -369,6 +369,9 @@
   <data name="ActionDash" xml:space="preserve">
     <value>Dash</value>
   </data>
+  <data name="ActionUseItem" xml:space="preserve">
+    <value>Use Item (Active Item)</value>
+  </data>
   <data name="ActiveWeapon" xml:space="preserve">
     <value>Active Weapon</value>
   </data>

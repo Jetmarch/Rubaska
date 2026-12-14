@@ -28,6 +28,7 @@ static class GameConfig
 
     private static readonly Dictionary<string, EnemyConfig> enemies = new Dictionary<string, EnemyConfig>();
     private static readonly Dictionary<string, WeaponConfig> weapons = new Dictionary<string, WeaponConfig>();
+    private static readonly Dictionary<string, ItemConfig> items = new Dictionary<string, ItemConfig>();
     private static readonly Dictionary<string, UpgradeDefinition> upgrades = new Dictionary<string, UpgradeDefinition>();
     private static readonly Dictionary<string, CharacterConfig> characters = new Dictionary<string, CharacterConfig>();
     private static readonly Dictionary<string, MissionConfig> missions = new Dictionary<string, MissionConfig>();
@@ -37,6 +38,7 @@ static class GameConfig
     public static ExperienceConfig Experience { get; } = new ExperienceConfig();
     public static IReadOnlyDictionary<string, EnemyConfig> Enemies => enemies;
     public static IReadOnlyDictionary<string, WeaponConfig> Weapons => weapons;
+    public static IReadOnlyDictionary<string, ItemConfig> Items => items;
     public static IReadOnlyDictionary<string, UpgradeDefinition> Upgrades => upgrades;
     public static IReadOnlyDictionary<string, CharacterConfig> Characters => characters;
     public static IReadOnlyDictionary<string, MissionConfig> Missions => missions;
@@ -104,6 +106,21 @@ static class GameConfig
             }
         }
 
+        string itemsDirectory = Path.Combine(ConfigDirectory, "items");
+        if (Directory.Exists(itemsDirectory))
+        {
+            foreach (string file in Directory.GetFiles(itemsDirectory, "*.json"))
+            {
+                string type = Path.GetFileNameWithoutExtension(file);
+                ItemConfig loaded = LoadFile(file, new ItemConfig());
+
+                if (items.TryGetValue(type, out ItemConfig existing))
+                    existing.CopyFrom(loaded);
+                else
+                    items[type] = loaded;
+            }
+        }
+
         string charactersDirectory = Path.Combine(ConfigDirectory, "characters");
         if (Directory.Exists(charactersDirectory))
         {
@@ -152,6 +169,14 @@ static class GameConfig
     public static WeaponConfig GetWeapon(string type)
     {
         if (type != null && weapons.TryGetValue(type, out WeaponConfig config))
+            return config;
+
+        return null;
+    }
+
+    public static ItemConfig GetItem(string type)
+    {
+        if (type != null && items.TryGetValue(type, out ItemConfig config))
             return config;
 
         return null;
