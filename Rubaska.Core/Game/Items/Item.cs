@@ -27,6 +27,12 @@ abstract class Item
     /// <summary>True while an active item is currently engaged (e.g. the shield is raised); drives the HUD slot highlight.</summary>
     public virtual bool IsEngaged => false;
 
+    /// <summary>Fraction of the item's cooldown still remaining (1 = just used, 0 = ready); drives the HUD overlay.</summary>
+    public virtual float CooldownRatio => 0f;
+
+    /// <summary>True while the engaged item takes over the attack input, suppressing active-weapon attacks.</summary>
+    public virtual bool SuppressesWeaponAttack => false;
+
     protected Item(string type, ItemConfig config)
     {
         Type = type;

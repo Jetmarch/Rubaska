@@ -21,6 +21,9 @@ class PlayerStats
     public float DashDistanceMultiplier { get; set; } = 1f;
     public float MassMultiplier { get; set; } = 1f;
 
+    public float ShieldCooldownMultiplier { get; set; } = 1f;
+    public float ShieldPushMultiplier { get; set; } = 1f;
+
     public void CopyFrom(PlayerStats other)
     {
         DamageMultiplier = other.DamageMultiplier;
@@ -33,5 +36,7 @@ class PlayerStats
         DashCooldownMultiplier = other.DashCooldownMultiplier;
         DashDistanceMultiplier = other.DashDistanceMultiplier;
         MassMultiplier = other.MassMultiplier;
+        ShieldCooldownMultiplier = other.ShieldCooldownMultiplier;
+        ShieldPushMultiplier = other.ShieldPushMultiplier;
     }
 }

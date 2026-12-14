@@ -1,11 +1,22 @@
 {
   // Active item. Hold the item input (default E / gamepad LT) to raise a
   // shield cone facing the aim direction. Damage from sources inside the
-  // cone (enemy contact attacks and enemy projectiles) is blocked.
+  // cone (enemy contact attacks and enemy projectiles) is blocked, and the
+  // active weapon cannot attack while the shield is raised.
+  // Pressing attack while raised pushes enemies in the cone back, chaining
+  // to neighbors behind them ("pushChainRadius", scaled by "pushChainFalloff").
+  // Push speed scales with "pushForce" * PushMassReference / enemy mass and
+  // fades out over "pushDuration" seconds.
   "name": "Shield",
   "behavior": "shield",
   "active": true,
   "tint": "#4AA3FF",
   "radius": 120,
-  "coneAngleDegrees": 100
+  "coneAngleDegrees": 100,
+  "pushCooldown": 2.5,
+  "pushForce": 600,
+  "pushDuration": 0.25,
+  "pushMassReference": 10,
+  "pushChainRadius": 64,
+  "pushChainFalloff": 0.8
 }

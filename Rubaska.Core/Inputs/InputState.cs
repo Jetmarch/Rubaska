@@ -490,6 +490,41 @@ public class InputState
     }
 
     /// <summary>
+    /// Checks whether the active-weapon attack input was newly pressed this frame
+    /// (left mouse button, gamepad right trigger or the bound keyboard key).
+    /// </summary>
+    public bool IsAttackPressed(PlayerIndex? controllingPlayer = null)
+    {
+        if (suppressHeldAttackUntilRelease)
+            return false;
+
+        if (CurrentMouseState.LeftButton == ButtonState.Pressed
+            && LastMouseState.LeftButton == ButtonState.Released)
+        {
+            return true;
+        }
+
+        int start = controllingPlayer.HasValue ? (int)controllingPlayer.Value : 0;
+        int end = controllingPlayer.HasValue ? start + 1 : MaxInputs;
+        for (int i = start; i < end; i++)
+        {
+            if (CurrentGamePadStates[i].IsConnected
+                && CurrentGamePadStates[i].Triggers.Right > 0.5f
+                && LastGamePadStates[i].Triggers.Right <= 0.5f)
+            {
+                return true;
+            }
+            if (CurrentKeyboardStates[i].IsKeyDown(InputBindings.Get(InputAction.Attack))
+                && LastKeyboardStates[i].IsKeyUp(InputBindings.Get(InputAction.Attack)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Clears transient input state when the active screen changes, so held
     /// buttons or releases carried over from the previous screen cannot click
     /// UI elements or fire the active weapon until released and pressed again.

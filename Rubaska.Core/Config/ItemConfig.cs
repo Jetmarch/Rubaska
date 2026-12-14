@@ -27,6 +27,15 @@ class ItemConfig
     public float Radius { get; set; } = 120f;
     public float ConeAngleDegrees { get; set; } = 100f;
 
+    // Shield push: pressing attack while the shield is raised knocks enemies
+    // in the cone away and chains to neighbors standing behind them
+    public float PushCooldown { get; set; } = 2.5f;
+    public float PushForce { get; set; } = 600f;
+    public float PushDuration { get; set; } = 0.25f;
+    public float PushMassReference { get; set; } = 10f;
+    public float PushChainRadius { get; set; } = 64f;
+    public float PushChainFalloff { get; set; } = 0.8f;
+
     // MedCapsule behavior: fraction of max health restored when the capsule
     // saves the player from death
     public float HealFraction { get; set; } = 0.5f;
@@ -66,6 +75,12 @@ class ItemConfig
         cachedTint = null;
         Radius = other.Radius;
         ConeAngleDegrees = other.ConeAngleDegrees;
+        PushCooldown = other.PushCooldown;
+        PushForce = other.PushForce;
+        PushDuration = other.PushDuration;
+        PushMassReference = other.PushMassReference;
+        PushChainRadius = other.PushChainRadius;
+        PushChainFalloff = other.PushChainFalloff;
         HealFraction = other.HealFraction;
     }
 }

@@ -165,14 +165,19 @@ class ArenaScene
         }
 
         WeaponInput weaponInput = ReadWeaponInput(inputState);
-        _weaponSystem.Update(gameTime, weaponInput, _enemies, _grid);
-
+        _itemContext.Grid = _grid;
         _itemContext.Input = new ItemInput
         {
             AimDirection = weaponInput.AimDirection,
             UseItemHeld = inputState.IsUseItemHeld() && !_player.Dash.IsDashing,
+            AttackPressed = inputState.IsAttackPressed() && !_player.Dash.IsDashing,
         };
         _player.Item?.Update(gameTime, _itemContext);
+
+        if (_player.Item != null && _player.Item.SuppressesWeaponAttack)
+            weaponInput.AttackHeld = false;
+
+        _weaponSystem.Update(gameTime, weaponInput, _enemies, _grid);
 
         _enemyProjectiles.Update(gameTime, _player, _upgrades);
 

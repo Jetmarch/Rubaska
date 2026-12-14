@@ -62,6 +62,10 @@ class Enemy : ICollisionBody
 
     private float hitFlashTime;
 
+    private Vector2 knockbackVelocity;
+    private float knockbackTimeRemaining;
+    private float knockbackDuration;
+
     private Rectangle localBounds;
     public Rectangle BoundingRectangle
     {
@@ -115,6 +119,9 @@ class Enemy : ICollisionBody
         Health = config.MaxHealth;
         isAlive = true;
         hitFlashTime = 0f;
+        knockbackVelocity = Vector2.Zero;
+        knockbackTimeRemaining = 0f;
+        knockbackDuration = 0f;
         sprite.PlayAnimation(runAnimation);
 
         movement = EnemyBehaviorRegistry.CreateMovement(config.Movement);
@@ -133,8 +140,44 @@ class Enemy : ICollisionBody
         movement.Update(context);
         attack.Update(context);
 
+        UpdateKnockback(context.Elapsed);
+
         if (hitFlashTime > 0f)
             hitFlashTime -= context.Elapsed;
+    }
+
+    /// <summary>
+    /// Applies an external push impulse (e.g. the shield bash). The knockback
+    /// slides the enemy after its movement behavior and fades linearly to zero.
+    /// A weaker impulse does not override a stronger active one.
+    /// </summary>
+    public void ApplyKnockback(Vector2 direction, float speed, float duration)
+    {
+        if (!IsAlive || speed <= 0f || direction.LengthSquared() < 0.0001f)
+            return;
+
+        if (knockbackTimeRemaining > 0f && knockbackVelocity.LengthSquared() > speed * speed)
+            return;
+
+        knockbackVelocity = Vector2.Normalize(direction) * speed;
+        knockbackDuration = Math.Max(0.01f, duration);
+        knockbackTimeRemaining = knockbackDuration;
+    }
+
+    private void UpdateKnockback(float elapsed)
+    {
+        if (knockbackTimeRemaining <= 0f)
+            return;
+
+        float previous = knockbackTimeRemaining;
+        knockbackTimeRemaining = Math.Max(0f, knockbackTimeRemaining - elapsed);
+        float fade = (previous + knockbackTimeRemaining) * 0.5f / knockbackDuration;
+        Vector2 impulseVelocity = knockbackVelocity * fade;
+        Position += impulseVelocity * elapsed;
+        Velocity += impulseVelocity;
+
+        if (knockbackTimeRemaining <= 0f)
+            knockbackVelocity = Vector2.Zero;
     }
 
     public void TakeDamage(float damage)

@@ -173,6 +173,8 @@ class Hud
         Rectangle icon = new Rectangle(background.X + 4, background.Y + 4, background.Width - 8, 8);
         spriteBatch.Draw(blankTexture, icon, item.TintColor);
 
+        DrawCooldownOverlay(spriteBatch, background, item.CooldownRatio);
+
         Vector2 nameSize = font.MeasureString(item.Name);
         Vector2 namePosition = new Vector2(
             frame.Center.X - nameSize.X / 2f,

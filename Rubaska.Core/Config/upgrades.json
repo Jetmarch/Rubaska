@@ -48,6 +48,22 @@
     "value": 0.20
   },
 
+  // Shield (offered only while equipped)
+  "shieldReflexes": {
+    "name": "Shield Reflexes",
+    "description": "-12% shield push cooldown",
+    "target": "player",
+    "effect": "shieldCooldown",
+    "value": -0.12
+  },
+  "shieldSlam": {
+    "name": "Shield Slam",
+    "description": "+20% shield push force",
+    "target": "player",
+    "effect": "shieldPushForce",
+    "value": 0.20
+  },
+
   // Weapon
   "sharpening": {
     "name": "Sharpening",
