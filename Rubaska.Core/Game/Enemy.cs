@@ -1,26 +1,31 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Rubaska.Core.Config;
+using Rubaska.Core.Effects;
 using Rubaska.Core.Enemies;
 using Rubaska.Core.Physics;
+using Rubaska.Core.StatusEffects;
 
 namespace Rubaska.Core;
 
 /// <summary>
 /// An enemy. Movement and attack are delegated to behavior objects composed
 /// at spawn from the type's config ("movement" / "attack" keys, see
-/// <see cref="EnemyBehaviorRegistry"/>); this class keeps the shared state:
-/// health, animations, bounds and hit flash. Death is announced through an
-/// <see cref="EnemyKilled"/> event on the <see cref="EventBus"/>. Pooled:
-/// <see cref="Reset"/> re-initializes an instance for a (possibly different)
-/// enemy type.
+/// <see cref="EnemyBehaviorRegistry"/>), and elemental status effects are
+/// composed in <see cref="EnemyStatusEffects"/>. This class keeps the shared
+/// state: health, animations, bounds and hit flash. Hits and deaths are
+/// announced through <see cref="EnemyDamaged"/> and <see cref="EnemyKilled"/>
+/// on the <see cref="EventBus"/>. Pooled: <see cref="Reset"/> re-initializes
+/// an instance for a (possibly different) enemy type.
 /// </summary>
 class Enemy : ICollisionBody
 {
     private readonly ContentManager content;
+    private readonly EnemyStatusEffects statusEffects = new EnemyStatusEffects();
 
     private Animation idleAnimation;
     private Animation runAnimation;
@@ -36,9 +41,13 @@ class Enemy : ICollisionBody
     private IEnemyAttack attack;
 
     private bool isAlive;
+    private bool hideBodyOnDeath;
     public bool IsAlive => isAlive;
 
-    public bool IsRemovable => !isAlive && sprite.FrameIndex >= dieAnimation.FrameCount - 1;
+    public bool IsStunned => statusEffects.IsStunned;
+    public float StatusSpeedMultiplier => statusEffects.SpeedMultiplier;
+
+    public bool IsRemovable => !isAlive && (hideBodyOnDeath || sprite.FrameIndex >= dieAnimation.FrameCount - 1);
 
     public EnemyConfig Config { get; private set; }
 
@@ -61,6 +70,7 @@ class Enemy : ICollisionBody
     public float AttackConeHalfAngle => Config.AttackConeHalfAngle;
 
     private float hitFlashTime;
+    private float hitEffectCooldownRemaining;
 
     private Vector2 knockbackVelocity;
     private float knockbackTimeRemaining;
@@ -118,7 +128,10 @@ class Enemy : ICollisionBody
         VisualYOffset = 0f;
         Health = config.MaxHealth;
         isAlive = true;
+        hideBodyOnDeath = false;
         hitFlashTime = 0f;
+        hitEffectCooldownRemaining = 0f;
+        statusEffects.Reset();
         knockbackVelocity = Vector2.Zero;
         knockbackTimeRemaining = 0f;
         knockbackDuration = 0f;
@@ -134,11 +147,27 @@ class Enemy : ICollisionBody
 
     public void Update(EnemyContext context)
     {
+        if (hitEffectCooldownRemaining > 0f)
+            hitEffectCooldownRemaining -= context.Elapsed;
+
         if (!IsAlive)
             return;
 
-        movement.Update(context);
-        attack.Update(context);
+        statusEffects.Update(this, context, context.Elapsed);
+        if (!IsAlive)
+            return;
+
+        if (IsStunned)
+        {
+            Velocity = Vector2.Zero;
+            VisualYOffset = 0f;
+            PlayIdleAnimation();
+        }
+        else
+        {
+            movement.Update(context);
+            attack.Update(context);
+        }
 
         UpdateKnockback(context.Elapsed);
 
@@ -182,30 +211,51 @@ class Enemy : ICollisionBody
 
     public void TakeDamage(float damage)
     {
+        TakeDamage(DamageInfo.Direct(damage));
+    }
+
+    public void TakeDamage(DamageInfo info, WorldGrid grid = null, List<Enemy> chainBuffer = null)
+    {
         if (!IsAlive)
             return;
 
-        Health -= damage;
-        if (Health <= 0)
+        Health -= info.Amount;
+
+        if (info.PlayHitEffect && hitEffectCooldownRemaining <= 0f)
         {
-            Health = 0;
-            OnKilled();
+            hitEffectCooldownRemaining = Math.Max(0f, GameConfig.GetHitEffect(info.HitEffectKey).Cooldown);
+            EventBus.Raise(new EnemyDamaged(Position, info.Direction, info.HitEffectKey, true));
         }
-        else
+
+        if (Health <= 0f)
         {
-            hitFlashTime = Config.HitFlashTime;
+            Health = 0f;
+            OnKilled(info);
+            return;
+        }
+
+        hitFlashTime = Config.HitFlashTime;
+        if (info.PlayHitEffect)
             movement.OnDamaged();
-        }
+
+        statusEffects.Apply(this, info, grid, chainBuffer);
     }
 
-    private void OnKilled()
+    private void OnKilled(DamageInfo info)
     {
         isAlive = false;
         hitFlashTime = 0f;
         VisualYOffset = 0f;
+        statusEffects.Reset();
+
+        string deathEffectKey = !string.IsNullOrEmpty(info.DeathEffectKey) ? info.DeathEffectKey : "default";
+        hideBodyOnDeath = GameConfig.GetDeathEffect(deathEffectKey).HideBody;
+
         killedSound.Play();
-        sprite.PlayAnimation(dieAnimation);
-        EventBus.Raise(new EnemyKilled(Position, XpReward));
+        if (!hideBodyOnDeath)
+            sprite.PlayAnimation(dieAnimation);
+
+        EventBus.Raise(new EnemyKilled(Position, XpReward, info.Direction, deathEffectKey));
     }
 
     internal void PlayRunAnimation()
@@ -220,13 +270,20 @@ class Enemy : ICollisionBody
 
     public void Draw(GameTime gameTime, SpriteBatch spriteBatch)
     {
+        if (!isAlive && hideBodyOnDeath)
+            return;
+
         if (Heading.X > 0)
             flip = SpriteEffects.FlipHorizontally;
         else if (Heading.X < 0)
             flip = SpriteEffects.None;
 
         Color color = hitFlashTime > 0 ? Color.Red : Color.White;
+        Vector2 drawPosition = Position + new Vector2(0f, VisualYOffset);
 
-        sprite.Draw(gameTime, spriteBatch, Position + new Vector2(0f, VisualYOffset), flip, color);
+        sprite.Draw(gameTime, spriteBatch, drawPosition, flip, color);
+
+        if (isAlive)
+            statusEffects.DrawOverlay(sprite, spriteBatch, drawPosition, flip);
     }
 }

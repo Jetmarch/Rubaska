@@ -4,6 +4,8 @@
   // "cooldown" is the delay between shots; "spreadDegrees" is total random cone.
   "name": "Rifle",
   "behavior": "rifle",
+  "damageType": "physical",
+  "deathEffect": "bullet",
   "active": true,
   "cooldown": 0.14,
   "damage": 0.5,

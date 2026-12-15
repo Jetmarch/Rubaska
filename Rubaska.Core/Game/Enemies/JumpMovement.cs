@@ -53,7 +53,7 @@ class JumpMovement : EnemyMovement
         Enemy enemy = context.Enemy;
         EnemyConfig config = enemy.Config;
 
-        enemy.Velocity = ComputeSeparation(enemy, context.Neighbors, config.SeparationRadius) * config.SeparationSpeed;
+        enemy.Velocity = ComputeSeparation(enemy, context.Neighbors, config.SeparationRadius) * config.SeparationSpeed * enemy.StatusSpeedMultiplier;
         enemy.Position += enemy.Velocity * context.Elapsed;
         enemy.VisualYOffset = 0f;
         enemy.PlayIdleAnimation();
@@ -69,7 +69,7 @@ class JumpMovement : EnemyMovement
         jumpTarget = context.Player.Position + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * spread;
 
         float distance = Vector2.Distance(jumpStart, jumpTarget);
-        jumpDuration = Math.Max(distance / (jumpParams.JumpSpeed * context.Upgrades.EnemySpeedMultiplier), 0.1f);
+        jumpDuration = Math.Max(distance / (jumpParams.JumpSpeed * context.Upgrades.EnemySpeedMultiplier * enemy.StatusSpeedMultiplier), 0.1f);
 
         phase = Phase.Jump;
         phaseTime = 0f;

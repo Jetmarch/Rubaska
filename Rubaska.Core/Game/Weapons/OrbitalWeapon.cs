@@ -51,7 +51,7 @@ class OrbitalWeapon : Weapon
                 if (!enemy.IntersectsCircle(orbitalPosition, config.OrbitalSize))
                     continue;
 
-                enemy.TakeDamage(damage);
+                enemy.TakeDamage(CreateDamageInfo(damage, enemy.Position - orbitalPosition, orbitalPosition, context.EffectModifiers), context.Grid, context.ChainBuffer);
                 hitCooldowns[enemy] = config.OrbitalHitCooldown * Stats.CooldownMultiplier;
             }
         }

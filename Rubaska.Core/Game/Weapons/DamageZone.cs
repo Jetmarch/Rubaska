@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Rubaska.Core.Effects;
 
 namespace Rubaska.Core.Weapons;
 
@@ -15,7 +16,7 @@ class DamageZone
 
     private Vector2 position;
     private float radius;
-    private float damage;
+    private DamageInfo hitInfo;
     private float tickInterval;
     private float duration;
     private Color color;
@@ -25,12 +26,12 @@ class DamageZone
 
     public bool IsExpired => age >= duration;
 
-    public void Reset(Vector2 position, float radius, float damage,
+    public void Reset(Vector2 position, float radius, in DamageInfo info,
         float tickInterval, float duration, Color color)
     {
         this.position = position;
         this.radius = radius;
-        this.damage = damage;
+        hitInfo = info;
         this.tickInterval = tickInterval;
         this.duration = duration;
         this.color = color;
@@ -38,7 +39,7 @@ class DamageZone
         age = 0f;
     }
 
-    public void Update(GameTime gameTime, WorldGrid grid, List<Enemy> queryBuffer)
+    public void Update(GameTime gameTime, WorldGrid grid, List<Enemy> queryBuffer, List<Enemy> chainBuffer)
     {
         float elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
 
@@ -49,17 +50,22 @@ class DamageZone
             return;
 
         tickRemaining = tickInterval;
-        DamageEnemiesInside(grid, queryBuffer);
+        DamageEnemiesInside(grid, queryBuffer, chainBuffer);
     }
 
-    private void DamageEnemiesInside(WorldGrid grid, List<Enemy> queryBuffer)
+    private void DamageEnemiesInside(WorldGrid grid, List<Enemy> queryBuffer, List<Enemy> chainBuffer)
     {
         grid.GetEnemiesNear(position, radius + Weapon.QueryPadding, queryBuffer);
 
         foreach (Enemy enemy in queryBuffer)
         {
-            if (enemy.IsAlive && enemy.IntersectsCircle(position, radius))
-                enemy.TakeDamage(damage);
+            if (!enemy.IsAlive || !enemy.IntersectsCircle(position, radius))
+                continue;
+
+            Vector2 direction = enemy.Position - position;
+            enemy.TakeDamage(new DamageInfo(hitInfo.Amount, hitInfo.DamageType, direction, position,
+                hitInfo.StatusEffect, hitInfo.Modifiers, hitInfo.HitEffectKey, hitInfo.DeathEffectKey, hitInfo.PlayHitEffect),
+                grid, chainBuffer);
         }
     }
 

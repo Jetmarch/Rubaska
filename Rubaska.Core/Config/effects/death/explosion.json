@@ -1,0 +1,15 @@
+{
+  "tint": "#FFB03A",
+  "particleCount": 32,
+  "speedMin": 110,
+  "speedMax": 360,
+  "lifetimeMin": 0.3,
+  "lifetimeMax": 0.75,
+  "scaleMin": 5,
+  "scaleMax": 12,
+  "spreadDegrees": 360,
+  "flashScale": 76,
+  "flashDuration": 0.28,
+  "dragPerSecond": 3,
+  "hideBody": true
+}

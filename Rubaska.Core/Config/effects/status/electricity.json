@@ -1,0 +1,8 @@
+{
+  // Chain lightning: instantly jumps to up to maxJumps nearby enemies within
+  // chainRadius for flat damage (no falloff). Per-enemy proc cooldown.
+  "damage": 0.8,
+  "chainRadius": 160,
+  "maxJumps": 3,
+  "cooldown": 0.75
+}

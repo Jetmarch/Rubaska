@@ -17,10 +17,12 @@ class GroundZoneWeapon : Weapon
     {
         PlayerStats stats = context.Player.Stats;
 
+        float damage = config.Damage * stats.DamageMultiplier * Stats.DamageMultiplier;
+
         context.SpawnZone(
             PickPosition(context),
             config.Radius * stats.AreaMultiplier * Stats.AreaMultiplier,
-            config.Damage * stats.DamageMultiplier * Stats.DamageMultiplier,
+            CreateDamageInfo(damage, Vector2.Zero, context.Player.Position, context.EffectModifiers),
             config.TickInterval,
             config.Duration * Stats.DurationMultiplier,
             config.TintColor);

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Rubaska.Core.Config;
+using Rubaska.Core.Effects;
 using Rubaska.Core.Upgrades;
 using Rubaska.Core.Weapons;
 
@@ -30,6 +31,9 @@ class UpgradeManager
     public float EnemyDamageMultiplier { get; private set; } = 1f;
     public float WorldSizeMultiplier { get; private set; } = 1f;
 
+    /// <summary>Per-run modifiers for elemental status effects (burn, chill, chain lightning).</summary>
+    public EffectModifiers Effects { get; } = new EffectModifiers();
+
     public float WorldWidth => ArenaConstants.WorldWidth * WorldSizeMultiplier;
     public float WorldHeight => ArenaConstants.WorldHeight * WorldSizeMultiplier;
 
@@ -43,6 +47,11 @@ class UpgradeManager
     public bool HasWeapon(string weaponType)
     {
         return weaponSystem.HasWeapon(weaponType);
+    }
+
+    public bool HasDamageType(DamageType damageType)
+    {
+        return weaponSystem.HasDamageType(damageType);
     }
 
     public IReadOnlyList<Weapon> GetWeapons(string weaponType)

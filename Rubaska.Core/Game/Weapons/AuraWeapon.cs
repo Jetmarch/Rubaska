@@ -46,7 +46,7 @@ class AuraWeapon : Weapon
         foreach (Enemy enemy in context.QueryBuffer)
         {
             if (enemy.IsAlive && enemy.IntersectsCircle(lastCenter, lastRadius))
-                enemy.TakeDamage(damage);
+                enemy.TakeDamage(CreateDamageInfo(damage, enemy.Position - lastCenter, lastCenter, context.EffectModifiers), context.Grid, context.ChainBuffer);
         }
     }
 

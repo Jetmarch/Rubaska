@@ -2,6 +2,7 @@
   // Orbitals: orbs circling the player, damage on contact with a per-enemy hit cooldown.
   "name": "Orbitals",
   "behavior": "orbital",
+  "damageType": "magic",
   "damage": 1,
   "orbitalCount": 2,
   "orbitDistance": 90,

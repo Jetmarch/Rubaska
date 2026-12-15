@@ -67,9 +67,9 @@ class ChargeMovement : EnemyMovement
         if (desiredDirection != Vector2.Zero)
             enemy.Heading = RotateToward(enemy.Heading, desiredDirection, config.TurnSpeed * context.Elapsed);
 
-        speed = MathF.Min(speed + chargeParams.Acceleration * context.Elapsed, chargeParams.MaxSpeed);
-        enemy.Velocity = enemy.Heading * speed * context.Upgrades.EnemySpeedMultiplier
-            + ComputeSeparation(enemy, context.Neighbors, config.SeparationRadius) * config.SeparationSpeed;
+        speed = MathF.Min(speed + chargeParams.Acceleration * context.Elapsed * enemy.StatusSpeedMultiplier, chargeParams.MaxSpeed);
+        enemy.Velocity = enemy.Heading * speed * context.Upgrades.EnemySpeedMultiplier * enemy.StatusSpeedMultiplier
+            + ComputeSeparation(enemy, context.Neighbors, config.SeparationRadius) * config.SeparationSpeed * enemy.StatusSpeedMultiplier;
         enemy.Position += enemy.Velocity * context.Elapsed;
         enemy.PlayRunAnimation();
 
@@ -85,9 +85,9 @@ class ChargeMovement : EnemyMovement
     {
         Enemy enemy = context.Enemy;
 
-        speed = MathF.Min(speed + chargeParams.Acceleration * context.Elapsed, chargeParams.MaxSpeed);
+        speed = MathF.Min(speed + chargeParams.Acceleration * context.Elapsed * enemy.StatusSpeedMultiplier, chargeParams.MaxSpeed);
         enemy.Heading = lockedHeading;
-        enemy.Velocity = lockedHeading * speed * context.Upgrades.EnemySpeedMultiplier;
+        enemy.Velocity = lockedHeading * speed * context.Upgrades.EnemySpeedMultiplier * enemy.StatusSpeedMultiplier;
         enemy.Position += enemy.Velocity * context.Elapsed;
         enemy.PlayRunAnimation();
 

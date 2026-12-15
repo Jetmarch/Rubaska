@@ -24,8 +24,8 @@ class WalkMovement : EnemyMovement
         if (desiredDirection != Vector2.Zero)
             enemy.Heading = RotateToward(enemy.Heading, desiredDirection, config.TurnSpeed * context.Elapsed);
 
-        enemy.Velocity = enemy.Heading * config.Speed * context.Upgrades.EnemySpeedMultiplier
-            + ComputeSeparation(enemy, context.Neighbors, config.SeparationRadius) * config.SeparationSpeed;
+        enemy.Velocity = enemy.Heading * config.Speed * context.Upgrades.EnemySpeedMultiplier * enemy.StatusSpeedMultiplier
+            + ComputeSeparation(enemy, context.Neighbors, config.SeparationRadius) * config.SeparationSpeed * enemy.StatusSpeedMultiplier;
         enemy.Position += enemy.Velocity * context.Elapsed;
 
         enemy.PlayRunAnimation();

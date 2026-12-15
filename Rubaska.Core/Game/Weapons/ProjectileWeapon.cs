@@ -42,7 +42,7 @@ class ProjectileWeapon : Weapon
                 context.Player.Position,
                 shotDirection,
                 config.ProjectileSpeed * stats.ProjectileSpeedMultiplier,
-                damage,
+                CreateDamageInfo(damage, shotDirection, context.Player.Position, context.EffectModifiers),
                 config.ProjectileRadius * stats.AreaMultiplier * Stats.AreaMultiplier,
                 config.ProjectileLifetime,
                 config.Pierce + Stats.PierceBonus,

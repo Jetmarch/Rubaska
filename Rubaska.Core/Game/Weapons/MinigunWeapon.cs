@@ -143,7 +143,7 @@ class MinigunWeapon : SpinUpWeapon
             if (hitsLeft == pierce + 1)
                 firstHitDistance = MathHelper.Clamp(closestDistance, 0f, range);
 
-            closest.TakeDamage(damage);
+            closest.TakeDamage(CreateDamageInfo(damage, direction, origin, context.EffectModifiers), context.Grid, context.ChainBuffer);
             hitBuffer.Add(closest);
             hitsLeft--;
         }

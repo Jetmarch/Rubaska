@@ -440,5 +440,74 @@
     "effect": "weaponArea",
     "weapon": "minigun",
     "value": 0.15
+  },
+
+  // Burn (offered only while a fire-damage weapon is owned)
+  "burnDamage": {
+    "name": "Smoldering Wrath",
+    "description": "+25% burn damage",
+    "target": "player",
+    "effect": "burnDamage",
+    "value": 0.25
+  },
+  "burnDuration": {
+    "name": "Lingering Ember",
+    "description": "+0.5s burn duration",
+    "target": "player",
+    "effect": "burnDuration",
+    "value": 0.5
+  },
+  "burnMaxStacks": {
+    "name": "Wildfire",
+    "description": "+1 max burn stack",
+    "target": "player",
+    "effect": "burnMaxStacks",
+    "value": 1
+  },
+
+  // Chill (offered only while an ice-damage weapon is owned)
+  "iceSlow": {
+    "name": "Biting Frost",
+    "description": "+5% slow per chill stack",
+    "target": "player",
+    "effect": "iceSlow",
+    "value": 0.05
+  },
+  "iceDuration": {
+    "name": "Deep Freeze",
+    "description": "+0.5s chill duration",
+    "target": "player",
+    "effect": "iceDuration",
+    "value": 0.5
+  },
+  "iceStunDuration": {
+    "name": "Brittle Ice",
+    "description": "+0.3s freeze stun duration",
+    "target": "player",
+    "effect": "iceStunDuration",
+    "value": 0.3
+  },
+
+  // Chain lightning (offered only while an electricity-damage weapon is owned)
+  "lightningJumps": {
+    "name": "Forked Lightning",
+    "description": "+1 chain lightning jump",
+    "target": "player",
+    "effect": "lightningJumps",
+    "value": 1
+  },
+  "lightningRadius": {
+    "name": "Storm Reach",
+    "description": "+15% chain lightning radius",
+    "target": "player",
+    "effect": "lightningRadius",
+    "value": 0.15
+  },
+  "lightningCooldown": {
+    "name": "Static Surge",
+    "description": "-12% chain lightning cooldown",
+    "target": "player",
+    "effect": "lightningCooldown",
+    "value": -0.12
   }
 }

@@ -81,7 +81,7 @@ class RayGunWeapon : SpinUpWeapon
             if (!enemy.IsAlive)
                 continue;
             if (Collision2D.IntersectsSegment(enemy.BoundingRectangle, origin, end, halfWidth))
-                enemy.TakeDamage(damage);
+                enemy.TakeDamage(CreateDamageInfo(damage, beamDirection, origin, context.EffectModifiers), context.Grid, context.ChainBuffer);
         }
     }
 

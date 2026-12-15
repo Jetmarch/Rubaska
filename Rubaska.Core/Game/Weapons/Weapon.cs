@@ -2,6 +2,7 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Rubaska.Core.Config;
+using Rubaska.Core.Effects;
 
 namespace Rubaska.Core.Weapons;
 
@@ -18,6 +19,9 @@ abstract class Weapon
     /// </summary>
     public const float QueryPadding = 80f;
 
+    private static readonly string[] DamageTypeKeys =
+        Array.ConvertAll(Enum.GetNames<DamageType>(), name => name.ToLowerInvariant());
+
     protected readonly WeaponConfig config;
 
     private float cooldownRemaining;
@@ -29,6 +33,14 @@ abstract class Weapon
     public string Name => config.Name;
 
     public Color TintColor => config.TintColor;
+
+    public DamageType DamageType => config.DamageType;
+
+    public string HitEffectKey => !string.IsNullOrEmpty(config.HitEffect) ? config.HitEffect : config.Behavior;
+
+    public string DeathEffectKey => !string.IsNullOrEmpty(config.DeathEffect) ? config.DeathEffect : GetDamageTypeKey(config.DamageType);
+
+    internal static string GetDamageTypeKey(DamageType damageType) => DamageTypeKeys[(int)damageType];
 
     /// <summary>True when the weapon occupies the manually controlled active slot.</summary>
     public bool IsActive => config.Active;
@@ -61,6 +73,32 @@ abstract class Weapon
     /// <summary>Called when this weapon leaves the player's active slot (e.g. replaced).</summary>
     public virtual void OnUnequipped(Player player)
     {
+    }
+
+    /// <summary>
+    /// Resolves the weapon's status effect: an explicit "effect" reference or
+    /// inline object, falling back to Config/effects/status/&lt;damageType&gt;.json.
+    /// </summary>
+    public StatusEffectConfig ResolveStatusEffect()
+    {
+        if (config.Effect != null)
+            return config.Effect.ConfigId != null
+                ? GameConfig.GetStatusEffect(config.Effect.ConfigId)
+                : config.Effect.Inline;
+
+        GameConfig.TryGetStatusEffect(GetDamageTypeKey(config.DamageType), out StatusEffectConfig fallback);
+        return fallback;
+    }
+
+    public DamageInfo CreateDamageInfo(float damage, Vector2 direction, Vector2 sourcePosition, EffectModifiers modifiers)
+    {
+        if (direction.LengthSquared() > 0.0001f)
+            direction.Normalize();
+        else
+            direction = Vector2.Zero;
+
+        return new DamageInfo(damage, config.DamageType, direction, sourcePosition,
+            ResolveStatusEffect(), modifiers, HitEffectKey, DeathEffectKey);
     }
 
     public virtual void Update(GameTime gameTime, WeaponContext context)

@@ -1,0 +1,10 @@
+{
+  // Burn: stacks up to maxStacks, each stack deals damagePerSecond.
+  // Reapplying adds a stack and refreshes duration for all stacks.
+  "damagePerSecond": 1.0,
+  "duration": 3.0,
+  "tickInterval": 0.5,
+  "maxStacks": 3,
+  "tint": "#FF8A3C",
+  "overlayAlpha": 0.45
+}

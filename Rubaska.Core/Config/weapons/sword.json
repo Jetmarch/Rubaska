@@ -3,6 +3,8 @@
   // "coneAngleDegrees" within "radius" pixels in front of the player.
   "name": "Sword",
   "behavior": "sword",
+  "damageType": "physical",
+  "deathEffect": "default",
   "active": true,
   "cooldown": 0.6,
   "damage": 1.5,

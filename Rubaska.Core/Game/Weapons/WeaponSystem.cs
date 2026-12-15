@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Rubaska.Core.Config;
+using Rubaska.Core.Effects;
 
 namespace Rubaska.Core.Weapons;
 
@@ -25,6 +26,12 @@ class WeaponSystem
     private Weapon activeWeapon;
     public Weapon ActiveWeapon => activeWeapon;
 
+    public EffectModifiers EffectModifiers
+    {
+        get => context.EffectModifiers;
+        set => context.EffectModifiers = value;
+    }
+
     private Texture2D circleTexture;
     private Texture2D ringTexture;
 
@@ -42,6 +49,7 @@ class WeaponSystem
             Projectiles = projectiles,
             Zones = zones,
             QueryBuffer = new List<Enemy>(),
+            ChainBuffer = new List<Enemy>(),
             ProjectilePool = projectilePool,
             ZonePool = zonePool,
         };
@@ -80,6 +88,17 @@ class WeaponSystem
     public bool HasWeapon(string type)
     {
         return weapons.Exists(weapon => weapon.Type == type);
+    }
+
+    public bool HasDamageType(DamageType damageType)
+    {
+        for (int i = 0; i < weapons.Count; i++)
+        {
+            if (weapons[i].DamageType == damageType)
+                return true;
+        }
+
+        return false;
     }
 
     public IReadOnlyList<Weapon> GetWeapons(string type)
@@ -121,7 +140,7 @@ class WeaponSystem
                 if (!enemy.IntersectsCircle(projectile.Position, projectile.Radius))
                     continue;
 
-                projectile.TryHit(enemy);
+                projectile.TryHit(enemy, context.Grid, context.ChainBuffer);
                 if (!projectile.IsActive)
                     break;
             }
@@ -140,7 +159,7 @@ class WeaponSystem
     private void UpdateZones(GameTime gameTime)
     {
         foreach (DamageZone zone in zones)
-            zone.Update(gameTime, context.Grid, context.QueryBuffer);
+            zone.Update(gameTime, context.Grid, context.QueryBuffer, context.ChainBuffer);
 
         for (int i = zones.Count - 1; i >= 0; i--)
         {

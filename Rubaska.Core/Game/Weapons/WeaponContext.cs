@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
+using Rubaska.Core.Effects;
 
 namespace Rubaska.Core.Weapons;
 
@@ -29,25 +30,27 @@ class WeaponContext
     public List<PlayerProjectile> Projectiles { get; set; }
     public List<DamageZone> Zones { get; set; }
     public List<Enemy> QueryBuffer { get; set; }
+    public List<Enemy> ChainBuffer { get; set; }
     public ObjectPool<PlayerProjectile> ProjectilePool { get; set; }
     public ObjectPool<DamageZone> ZonePool { get; set; }
     public WeaponInput Input { get; set; }
+    public EffectModifiers EffectModifiers { get; set; }
 
     public PlayerProjectile SpawnProjectile(Vector2 position, Vector2 direction, float speed,
-        float damage, float radius, float lifetime, int pierce, Color color)
+        in DamageInfo info, float radius, float lifetime, int pierce, Color color)
     {
         PlayerProjectile projectile = ProjectilePool.Get();
-        projectile.Reset(position, direction, speed, damage, radius, lifetime, pierce, color);
+        projectile.Reset(position, direction, speed, info, radius, lifetime, pierce, color);
         Projectiles.Add(projectile);
 
         return projectile;
     }
 
-    public DamageZone SpawnZone(Vector2 position, float radius, float damage,
+    public DamageZone SpawnZone(Vector2 position, float radius, in DamageInfo info,
         float tickInterval, float duration, Color color)
     {
         DamageZone zone = ZonePool.Get();
-        zone.Reset(position, radius, damage, tickInterval, duration, color);
+        zone.Reset(position, radius, info, tickInterval, duration, color);
         Zones.Add(zone);
 
         return zone;

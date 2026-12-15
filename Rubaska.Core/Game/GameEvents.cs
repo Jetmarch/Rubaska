@@ -10,11 +10,45 @@ class EnemyKilled
 {
     public Vector2 Position { get; }
     public float XpReward { get; }
+    public Vector2 Direction { get; }
+    public string DeathEffectKey { get; }
 
-    public EnemyKilled(Vector2 position, float xpReward)
+    public EnemyKilled(Vector2 position, float xpReward, Vector2 direction, string deathEffectKey)
     {
         Position = position;
         XpReward = xpReward;
+        Direction = direction;
+        DeathEffectKey = deathEffectKey;
+    }
+}
+
+/// <summary>Raised by <see cref="Enemy.TakeDamage(Effects.DamageInfo)"/> for non-lethal and lethal weapon hits.</summary>
+class EnemyDamaged
+{
+    public Vector2 Position { get; }
+    public Vector2 Direction { get; }
+    public string HitEffectKey { get; }
+    public bool PlayHitEffect { get; }
+
+    public EnemyDamaged(Vector2 position, Vector2 direction, string hitEffectKey, bool playHitEffect)
+    {
+        Position = position;
+        Direction = direction;
+        HitEffectKey = hitEffectKey;
+        PlayHitEffect = playHitEffect;
+    }
+}
+
+/// <summary>Visual-only notification of a chain lightning jump between two world positions.</summary>
+class LightningChainArc
+{
+    public Vector2 Start { get; }
+    public Vector2 End { get; }
+
+    public LightningChainArc(Vector2 start, Vector2 end)
+    {
+        Start = start;
+        End = end;
     }
 }
 

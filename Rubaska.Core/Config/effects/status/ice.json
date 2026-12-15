@@ -1,0 +1,12 @@
+{
+  // Chill: additive movement slow per stack. At maxStacks the enemy is
+  // stunned for stunDuration; new ice hits during stun are ignored and
+  // stacks reset to 0 when the stun ends.
+  "slowPerStack": 0.22,
+  "duration": 2.5,
+  "maxStacks": 4,
+  "minSpeedMultiplier": 0.15,
+  "stunDuration": 1.5,
+  "tint": "#66CCFF",
+  "overlayAlpha": 0.45
+}

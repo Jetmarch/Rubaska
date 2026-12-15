@@ -23,6 +23,17 @@ class WeaponConfig
     public float Damage { get; set; } = 1f;
     public string Tint { get; set; } = "#FFFFFF";
 
+    public DamageType DamageType { get; set; } = DamageType.Physical;
+
+    /// <summary>Visual death effect key; falls back to DamageType when omitted.</summary>
+    public string DeathEffect { get; set; }
+
+    /// <summary>Visual hit effect key; falls back to Behavior when omitted.</summary>
+    public string HitEffect { get; set; }
+
+    /// <summary>Status effect id from Config/effects/status/ or an inline config object.</summary>
+    public WeaponEffectReference Effect { get; set; }
+
     // Targeting for projectile and groundZone behaviors:
     // nearest | random | randomDirection | playerDirection | playerPosition
     public string Targeting { get; set; } = "nearest";
@@ -101,6 +112,10 @@ class WeaponConfig
         Cooldown = other.Cooldown;
         Damage = other.Damage;
         Tint = other.Tint;
+        DamageType = other.DamageType;
+        DeathEffect = other.DeathEffect;
+        HitEffect = other.HitEffect;
+        Effect = other.Effect;
         cachedTint = null;
         Targeting = other.Targeting;
         ProjectileCount = other.ProjectileCount;

@@ -114,5 +114,22 @@ namespace Rubaska.Core
             // Draw the current frame at the specified position
             spriteBatch.Draw(Animation.Texture, position, source, color, 0.0f, Origin, 1.0f, spriteEffects, 0.0f);
         }
+
+        /// <summary>
+        /// Draws the current frame without advancing animation time, for tint overlays.
+        /// </summary>
+        public void DrawCurrentFrame(SpriteBatch spriteBatch, Vector2 position, SpriteEffects spriteEffects, Color color)
+        {
+            if (Animation == null)
+                return;
+
+            Rectangle source = new Rectangle(
+                frameIndex * Animation.Texture.Height,
+                0,
+                Animation.Texture.Height,
+                Animation.Texture.Height);
+
+            spriteBatch.Draw(Animation.Texture, position, source, color, 0.0f, Origin, 1.0f, spriteEffects, 0.0f);
+        }
     }
 }

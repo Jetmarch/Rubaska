@@ -2,6 +2,9 @@
   // Magic Missile: fires a projectile at the nearest enemy. Angles in degrees, times in seconds.
   "name": "Magic Missile",
   "behavior": "projectile",
+  "damageType": "magic",
+  "deathEffect": "explosion",
+  "hitEffect": "magicMissile",
   "targeting": "nearest",
   "cooldown": 1.0,
   "damage": 1,

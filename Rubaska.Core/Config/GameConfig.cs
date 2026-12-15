@@ -32,7 +32,13 @@ static class GameConfig
     private static readonly Dictionary<string, UpgradeDefinition> upgrades = new Dictionary<string, UpgradeDefinition>();
     private static readonly Dictionary<string, CharacterConfig> characters = new Dictionary<string, CharacterConfig>();
     private static readonly Dictionary<string, MissionConfig> missions = new Dictionary<string, MissionConfig>();
+    private static readonly Dictionary<string, StatusEffectConfig> statusEffects = new Dictionary<string, StatusEffectConfig>(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, HitEffectConfig> hitEffects = new Dictionary<string, HitEffectConfig>(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, DeathEffectConfig> deathEffects = new Dictionary<string, DeathEffectConfig>(StringComparer.OrdinalIgnoreCase);
     private static readonly List<UpgradeShape> shapes = new List<UpgradeShape>();
+
+    private static readonly HitEffectConfig fallbackHitEffect = new HitEffectConfig();
+    private static readonly DeathEffectConfig fallbackDeathEffect = new DeathEffectConfig();
 
     public static PlayerConfig Player { get; } = new PlayerConfig();
     public static ExperienceConfig Experience { get; } = new ExperienceConfig();
@@ -42,6 +48,9 @@ static class GameConfig
     public static IReadOnlyDictionary<string, UpgradeDefinition> Upgrades => upgrades;
     public static IReadOnlyDictionary<string, CharacterConfig> Characters => characters;
     public static IReadOnlyDictionary<string, MissionConfig> Missions => missions;
+    public static IReadOnlyDictionary<string, StatusEffectConfig> StatusEffects => statusEffects;
+    public static IReadOnlyDictionary<string, HitEffectConfig> HitEffects => hitEffects;
+    public static IReadOnlyDictionary<string, DeathEffectConfig> DeathEffects => deathEffects;
 
     /// <summary>Shape pool for level-up cards, loaded from Config/shapes.json.</summary>
     public static IReadOnlyList<UpgradeShape> Shapes => shapes;
@@ -105,6 +114,11 @@ static class GameConfig
                     weapons[type] = loaded;
             }
         }
+
+        string effectsDirectory = Path.Combine(ConfigDirectory, "effects");
+        LoadEffectDirectory(Path.Combine(effectsDirectory, "status"), statusEffects, (existing, loaded) => existing.CopyFrom(loaded));
+        LoadEffectDirectory(Path.Combine(effectsDirectory, "hit"), hitEffects, (existing, loaded) => existing.CopyFrom(loaded));
+        LoadEffectDirectory(Path.Combine(effectsDirectory, "death"), deathEffects, (existing, loaded) => existing.CopyFrom(loaded));
 
         string itemsDirectory = Path.Combine(ConfigDirectory, "items");
         if (Directory.Exists(itemsDirectory))
@@ -196,6 +210,63 @@ static class GameConfig
             return config;
 
         return null;
+    }
+
+    public static StatusEffectConfig GetStatusEffect(string id)
+    {
+        if (TryGetStatusEffect(id, out StatusEffectConfig config))
+            return config;
+
+        if (!string.IsNullOrEmpty(id))
+            Console.WriteLine($"Unknown status effect '{id}'.");
+
+        return null;
+    }
+
+    /// <summary>Silent lookup used for the optional damageType fallback (most damage types have no status effect).</summary>
+    public static bool TryGetStatusEffect(string id, out StatusEffectConfig config)
+    {
+        config = null;
+        return !string.IsNullOrEmpty(id) && statusEffects.TryGetValue(id, out config);
+    }
+
+    public static HitEffectConfig GetHitEffect(string key)
+    {
+        if (!string.IsNullOrEmpty(key) && hitEffects.TryGetValue(key, out HitEffectConfig config))
+            return config;
+
+        if (!string.IsNullOrEmpty(key))
+            Console.WriteLine($"Unknown hit effect '{key}', using default values.");
+
+        return fallbackHitEffect;
+    }
+
+    public static DeathEffectConfig GetDeathEffect(string key)
+    {
+        if (!string.IsNullOrEmpty(key) && deathEffects.TryGetValue(key, out DeathEffectConfig config))
+            return config;
+
+        if (!string.IsNullOrEmpty(key))
+            Console.WriteLine($"Unknown death effect '{key}', using default values.");
+
+        return fallbackDeathEffect;
+    }
+
+    private static void LoadEffectDirectory<T>(string path, Dictionary<string, T> target, Action<T, T> copyIntoExisting) where T : new()
+    {
+        if (!Directory.Exists(path))
+            return;
+
+        foreach (string file in Directory.GetFiles(path, "*.json"))
+        {
+            string key = Path.GetFileNameWithoutExtension(file);
+            T loaded = LoadFile(file, new T());
+
+            if (target.TryGetValue(key, out T existing))
+                copyIntoExisting(existing, loaded);
+            else
+                target[key] = loaded;
+        }
     }
 
     private static T LoadFile<T>(string path, T fallback) where T : new()

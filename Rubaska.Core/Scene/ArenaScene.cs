@@ -6,6 +6,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Rubaska.Core.Config;
 using Rubaska.Core.Debugging;
+using Rubaska.Core.Effects;
 using Rubaska.Core.Enemies;
 using Rubaska.Core.Inputs;
 using Rubaska.Core.Items;
@@ -37,6 +38,7 @@ class ArenaScene
     private BodyCollisionResolver _collisionResolver;
     private ItemContext _itemContext;
     private Texture2D _itemCircleTexture;
+    private CombatEffectsSystem _combatEffects;
 
 	// TODO: Create EnemyManager. It will hold active enemies and enemies object pool
     private ObjectPool<Enemy> _enemyPool;
@@ -75,7 +77,11 @@ class ArenaScene
             EquipStartingItem(character.StartingItem);
 
         _upgrades = new UpgradeManager(_player, _weaponSystem);
+        _weaponSystem.EffectModifiers = _upgrades.Effects;
         _board = new UpgradeBoard();
+
+        _combatEffects = new CombatEffectsSystem();
+        _combatEffects.LoadContent(graphicsDevice, content);
 
         _camera = new Camera2D(viewport, new Rectangle(0, 0, (int)_upgrades.WorldWidth, (int)_upgrades.WorldHeight));
         _camera.LookaheadTime = CameraConstants.LookaheadTime;
@@ -122,6 +128,7 @@ class ArenaScene
     /// <summary>Removes this scene's EventBus subscriptions; call before the scene is dropped.</summary>
     public void Unload()
     {
+        _combatEffects?.Unload();
         EventBus.Unsubscribe<EnemyKilled>(OnEnemyKilled);
         EventBus.Unsubscribe<PlayerDamaged>(OnPlayerDamaged);
         EventBus.Unsubscribe<SpawnRequest>(OnSpawnRequested);
@@ -182,6 +189,7 @@ class ArenaScene
         _enemyProjectiles.Update(gameTime, _player, _upgrades);
 
         _experienceSystem.Update(gameTime, _player);
+        _combatEffects.Update(gameTime);
 
         ClampPlayerPosition();
         ClampEnemyPositions();
@@ -364,6 +372,8 @@ class ArenaScene
         _enemyProjectiles.Draw(spriteBatch);
 
         _weaponSystem.DrawOver(gameTime, spriteBatch);
+
+        _combatEffects.Draw(spriteBatch);
 
         _debugOverlay.ViewPosition = _camera.Position;
         _debugOverlay.Draw(spriteBatch);

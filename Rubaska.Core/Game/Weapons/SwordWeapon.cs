@@ -59,7 +59,7 @@ class SwordWeapon : ActiveWeapon
             if (!enemy.IsAlive)
                 continue;
             if (IsInCone(origin, direction, range, cosHalfAngle, enemy))
-                enemy.TakeDamage(damage);
+                enemy.TakeDamage(CreateDamageInfo(damage, direction, origin, context.EffectModifiers), context.Grid, context.ChainBuffer);
         }
 
         swingDirection = direction;
