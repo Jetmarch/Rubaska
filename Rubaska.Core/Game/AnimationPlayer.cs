@@ -34,6 +34,11 @@ namespace Rubaska.Core
         private float time;
 
         /// <summary>
+        /// Gets whether the current non-looping animation has played through its final frame.
+        /// </summary>
+        public bool IsFinished { get; private set; }
+
+        /// <summary>
         /// Gets a texture origin at the bottom center of each frame.
         /// </summary>
         public Vector2 Origin
@@ -54,6 +59,43 @@ namespace Rubaska.Core
             this.animation = animation;
             this.frameIndex = 0;
             this.time = 0.0f;
+            this.IsFinished = false;
+        }
+
+        /// <summary>Current frame rectangle inside the horizontal strip texture.</summary>
+        public Rectangle CurrentSourceRect
+        {
+            get
+            {
+                if (Animation == null)
+                    return Rectangle.Empty;
+                return new Rectangle(frameIndex * Animation.Texture.Height, 0, Animation.Texture.Height, Animation.Texture.Height);
+            }
+        }
+
+        /// <summary>Advances animation playback without drawing.</summary>
+        public void Advance(float elapsedSeconds)
+        {
+            if (Animation == null)
+                return;
+
+            time += elapsedSeconds;
+            while (time > Animation.FrameTime)
+            {
+                time -= Animation.FrameTime;
+                if (Animation.IsLooping)
+                {
+                    frameIndex = (frameIndex + 1) % Animation.FrameCount;
+                }
+                else if (frameIndex < Animation.FrameCount - 1)
+                {
+                    frameIndex++;
+                }
+                else
+                {
+                    IsFinished = true;
+                }
+            }
         }
 
         /// <summary>
@@ -97,9 +139,13 @@ namespace Rubaska.Core
                 {
                     frameIndex = (frameIndex + 1) % Animation.FrameCount;
                 }
+                else if (frameIndex < Animation.FrameCount - 1)
+                {
+                    frameIndex++;
+                }
                 else
                 {
-                    frameIndex = Math.Min(frameIndex + 1, Animation.FrameCount - 1);
+                    IsFinished = true;
                 }
             }
 

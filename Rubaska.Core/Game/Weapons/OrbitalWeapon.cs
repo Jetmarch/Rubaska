@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Rubaska.Core.Config;
+using Rubaska.Core.Rendering;
 
 namespace Rubaska.Core.Weapons;
 
@@ -80,18 +81,19 @@ class OrbitalWeapon : Weapon
         return lastCenter + offset * lastDistance;
     }
 
-    public override void DrawOver(GameTime gameTime, SpriteBatch spriteBatch, Texture2D circleTexture)
+    public override void DrawOver(GameTime gameTime, BillboardRenderer renderer, ArenaCamera camera, ArenaLighting lighting, Texture2D circleTexture)
     {
         if (lastDistance <= 0f)
             return;
 
-        float scale = config.OrbitalSize * 2f / circleTexture.Width;
-        Vector2 origin = new Vector2(circleTexture.Width / 2f);
+        float diameter = config.OrbitalSize * 2f;
+        Vector2 origin = new Vector2(0.5f);
 
         for (int i = 0; i < lastCount; i++)
         {
-            spriteBatch.Draw(circleTexture, GetOrbitalPosition(i), null, config.TintColor,
-                0f, origin, scale, SpriteEffects.None, 0f);
+            Vector2 orbitalPosition = GetOrbitalPosition(i);
+            renderer.DrawSprite(camera, circleTexture, null, orbitalPosition, 20f, diameter, diameter, origin, 0f, config.TintColor, additive: true);
+            lighting.SubmitPointLight(orbitalPosition, 20f, config.TintColor, 70f, 0.6f);
         }
     }
 }

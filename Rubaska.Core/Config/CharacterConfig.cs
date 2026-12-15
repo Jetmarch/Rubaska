@@ -19,6 +19,12 @@ class CharacterConfig
     public string SpriteSet { get; set; }
 
     /// <summary>
+    /// Optional 3D model key baked into billboards ("procedural" or null builds
+    /// the built-in procedural model; a content path selects a 3D model asset).
+    /// </summary>
+    public string Model { get; set; }
+
+    /// <summary>
     /// Passive weapon type key (a file from Config/weapons/) granted at run start.
     /// When null or empty, the character starts without a passive weapon.
     /// </summary>
@@ -55,6 +61,7 @@ class CharacterConfig
         Name = other.Name;
         Description = other.Description;
         SpriteSet = other.SpriteSet;
+        Model = other.Model;
         StartingPassiveWeapon = other.StartingPassiveWeapon;
         StartingActiveWeapon = other.StartingActiveWeapon;
         StartingItem = other.StartingItem;

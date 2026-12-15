@@ -1,0 +1,33 @@
+{
+  // Visual-only 2.5D settings. Reloaded in-game with R.
+  "camera": {
+    // Fixed orthographic camera in the style of Hades / Bastion.
+    "yawDegrees": 45.0,
+    "pitchDegrees": 35.264,
+    "orthographicHeight": 480.0,
+    "distance": 2500.0,
+    "followSpeed": 5.0,
+    "shakeDecay": 30.0
+  },
+  "lighting": {
+    "ambient": "#5A6078",
+    "sunColor": "#FFF1DC",
+    "sunIntensity": 1.1,
+    "sunYawDegrees": -30.0,
+    "sunPitchDegrees": 55.0,
+    "maxPointLights": 8,
+    "shadowOpacity": 0.32
+  },
+  "character": {
+    // 3D model rendered into a sprite atlas at startup (directions x animation frames).
+    "directions": 8,
+    "frameSize": 96,
+    "worldFrameSize": 72.0,
+    "idleFrames": 8,
+    "idleFrameTime": 0.12,
+    "runFrames": 10,
+    "runFrameTime": 0.08,
+    "dieFrames": 11,
+    "dieFrameTime": 0.10
+  }
+}

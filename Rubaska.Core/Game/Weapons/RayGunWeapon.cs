@@ -2,6 +2,7 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Rubaska.Core.Config;
+using Rubaska.Core.Rendering;
 
 namespace Rubaska.Core.Weapons;
 
@@ -12,6 +13,7 @@ namespace Rubaska.Core.Weapons;
 class RayGunWeapon : SpinUpWeapon
 {
     private const float MuzzleOffset = 22f;
+    private const float BeamHeight = 24f;
 
     private Player player;
     private float damageTickRemaining;
@@ -85,44 +87,37 @@ class RayGunWeapon : SpinUpWeapon
         }
     }
 
-    public override void DrawOver(GameTime gameTime, SpriteBatch spriteBatch, Texture2D circleTexture)
+    public override void DrawOver(GameTime gameTime, BillboardRenderer renderer, ArenaCamera camera, ArenaLighting lighting, Texture2D circleTexture)
     {
         if (player == null || !player.IsAlive || SpinUp <= 0f)
             return;
 
-        Vector2 origin = new Vector2(circleTexture.Width / 2f);
+        Vector2 origin = new Vector2(0.5f);
         Vector2 muzzle = player.Position + beamDirection * MuzzleOffset;
-        float angle = MathF.Atan2(beamDirection.Y, beamDirection.X);
         float jitter = MathF.Sin(visualTime * 47f) * 0.5f + MathF.Sin(visualTime * 83f) * 0.5f;
 
         if (!TriggerHeld || !IsFullySpunUp)
         {
             float chargeSize = 6f + 22f * SpinUp;
-            spriteBatch.Draw(circleTexture, muzzle, null, config.TintColor * (0.35f + 0.5f * SpinUp),
-                angle, origin, chargeSize / circleTexture.Width, SpriteEffects.None, 0f);
+            renderer.DrawSprite(camera, circleTexture, null, muzzle, BeamHeight, chargeSize, chargeSize,
+                origin, 0f, config.TintColor * (0.35f + 0.5f * SpinUp), additive: true);
+            lighting.SubmitPointLight(muzzle, BeamHeight, config.TintColor, 50f + 60f * SpinUp, SpinUp * 0.8f);
             return;
         }
 
-        float beamLength = beamRange + MuzzleOffset;
-        Vector2 beamCenter = player.Position + beamDirection * (beamLength * 0.5f);
+        Vector3 start3D = new Vector3(player.Position.X, BeamHeight, player.Position.Y);
+        Vector2 end2D = player.Position + beamDirection * (beamRange + MuzzleOffset);
+        Vector3 end3D = new Vector3(end2D.X, BeamHeight, end2D.Y);
 
-        DrawBeamSegment(spriteBatch, circleTexture, beamCenter, angle, origin,
-            beamLength, beamWidth * 2.6f, config.TintColor * 0.22f);
-        DrawBeamSegment(spriteBatch, circleTexture, beamCenter, angle, origin,
-            beamLength, beamWidth * (1.1f + jitter * 0.12f), config.TintColor * 0.75f);
-        DrawBeamSegment(spriteBatch, circleTexture, beamCenter, angle, origin,
-            beamLength, Math.Max(2f, beamWidth * 0.35f), Color.White * 0.85f);
+        renderer.DrawBeam3D(camera, circleTexture, start3D, end3D, beamWidth * 2.6f, config.TintColor * 0.22f);
+        renderer.DrawBeam3D(camera, circleTexture, start3D, end3D, beamWidth * (1.1f + jitter * 0.12f), config.TintColor * 0.75f);
+        renderer.DrawBeam3D(camera, circleTexture, start3D, end3D, Math.Max(2f, beamWidth * 0.35f), Color.White * 0.85f);
 
         float flashSize = 18f + jitter * 5f;
-        spriteBatch.Draw(circleTexture, muzzle, null, config.TintColor * 0.85f,
-            angle, origin, flashSize / circleTexture.Width, SpriteEffects.None, 0f);
-    }
+        renderer.DrawSprite(camera, circleTexture, null, muzzle, BeamHeight, flashSize, flashSize,
+            origin, 0f, config.TintColor * 0.85f, additive: true);
 
-    private static void DrawBeamSegment(SpriteBatch spriteBatch, Texture2D circleTexture,
-        Vector2 center, float angle, Vector2 origin, float length, float thickness, Color color)
-    {
-        spriteBatch.Draw(circleTexture, center, null, color, angle,
-            origin, new Vector2(length / circleTexture.Width, thickness / circleTexture.Height),
-            SpriteEffects.None, 0f);
+        lighting.SubmitPointLight(muzzle, BeamHeight, config.TintColor, 110f, 1.2f);
+        lighting.SubmitPointLight((player.Position + end2D) * 0.5f, BeamHeight, config.TintColor, beamRange * 0.4f, 0.6f);
     }
 }

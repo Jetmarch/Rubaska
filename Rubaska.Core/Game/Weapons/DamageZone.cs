@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Rubaska.Core.Effects;
+using Rubaska.Core.Rendering;
 
 namespace Rubaska.Core.Weapons;
 
@@ -69,19 +70,17 @@ class DamageZone
         }
     }
 
-    public void Draw(SpriteBatch spriteBatch, Texture2D circleTexture, Texture2D ringTexture)
+    public void Draw(BillboardRenderer renderer, ArenaCamera camera, Texture2D circleTexture, Texture2D ringTexture)
     {
         float alpha = 1f;
         float remaining = duration - age;
         if (remaining < FadeOutTime)
             alpha = remaining / FadeOutTime;
 
-        float originX = circleTexture.Width / 2f;
-        float scale = radius * 2f / circleTexture.Width;
-
-        spriteBatch.Draw(circleTexture, position, null, color * (0.25f * alpha),
-            0f, new Vector2(originX), scale, SpriteEffects.None, 0f);
-        spriteBatch.Draw(ringTexture, position, null, color * (0.7f * alpha),
-            0f, new Vector2(originX), scale, SpriteEffects.None, 0f);
+        float diameter = radius * 2f;
+        renderer.DrawGroundDecal(circleTexture, null, position, 0.5f, diameter, diameter,
+            0f, color * (0.25f * alpha), additive: true);
+        renderer.DrawGroundDecal(ringTexture, null, position, 0.7f, diameter, diameter,
+            0f, color * (0.7f * alpha), additive: true);
     }
 }

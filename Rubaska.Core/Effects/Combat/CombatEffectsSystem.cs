@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Rubaska.Core.Config;
+using Rubaska.Core.Rendering;
 
 namespace Rubaska.Core.Effects;
 
@@ -22,6 +23,8 @@ class CombatEffectsSystem
     {
         public Vector2 Position;
         public Vector2 Velocity;
+        public float Height;
+        public float VerticalVelocity;
         public float Age;
         public float Lifetime;
         public float StartScale;
@@ -73,9 +76,7 @@ class CombatEffectsSystem
         ringTexture = TextureFactory.CreateCircle(graphicsDevice, 64, true);
         blankTexture = content.Load<Texture2D>("Sprites/blank");
 
-        particleCount = 0;
-        flashCount = 0;
-        boltCount = 0;
+        Clear();
 
         EventBus.Subscribe<EnemyDamaged>(OnEnemyDamaged);
         EventBus.Subscribe<EnemyKilled>(OnEnemyKilled);
@@ -88,6 +89,11 @@ class CombatEffectsSystem
         EventBus.Unsubscribe<EnemyKilled>(OnEnemyKilled);
         EventBus.Unsubscribe<LightningChainArc>(OnLightningChainArc);
 
+        Clear();
+    }
+
+    public void Clear()
+    {
         particleCount = 0;
         flashCount = 0;
         boltCount = 0;
@@ -152,6 +158,8 @@ class CombatEffectsSystem
         {
             Position = position,
             Velocity = velocity,
+            Height = 14f + (float)random.NextDouble() * 10f,
+            VerticalVelocity = 20f + (float)random.NextDouble() * 40f,
             Age = 0f,
             Lifetime = Math.Max(0.01f, lifetime),
             StartScale = startScale,
@@ -217,6 +225,8 @@ class CombatEffectsSystem
 
             particle.Velocity *= MathF.Max(0f, 1f - particle.DragPerSecond * elapsed);
             particle.Position += particle.Velocity * elapsed;
+            particle.VerticalVelocity -= 160f * elapsed;
+            particle.Height = MathF.Max(2f, particle.Height + particle.VerticalVelocity * elapsed);
             particles[i] = particle;
         }
 
@@ -247,10 +257,10 @@ class CombatEffectsSystem
         items[index] = items[count];
     }
 
-    public void Draw(SpriteBatch spriteBatch)
+    public void Draw(BillboardRenderer renderer, ArenaCamera camera, ArenaLighting lighting)
     {
-        Vector2 circleOrigin = new Vector2(circleTexture.Width / 2f);
-        Vector2 ringOrigin = new Vector2(ringTexture.Width / 2f);
+        Vector2 origin = new Vector2(0.5f);
+        const float flashHeight = 16f;
 
         for (int i = 0; i < flashCount; i++)
         {
@@ -259,16 +269,18 @@ class CombatEffectsSystem
             float fade = 1f - t;
 
             float coreSize = MathHelper.Lerp(flash.StartScale, flash.StartScale * 0.2f, t);
-            spriteBatch.Draw(circleTexture, flash.Position, null, flash.Color * (0.6f * fade),
-                0f, circleOrigin, coreSize / circleTexture.Width, SpriteEffects.None, 0f);
+            renderer.DrawSprite(camera, circleTexture, null, flash.Position, flashHeight,
+                coreSize, coreSize, origin, 0f, flash.Color * (0.6f * fade), additive: true);
 
             float ringSize = MathHelper.Lerp(flash.StartScale, flash.EndScale, t);
-            spriteBatch.Draw(ringTexture, flash.Position, null, flash.Color * fade,
-                0f, ringOrigin, ringSize / ringTexture.Width, SpriteEffects.None, 0f);
+            renderer.DrawSprite(camera, ringTexture, null, flash.Position, flashHeight,
+                ringSize, ringSize, origin, 0f, flash.Color * fade, additive: true);
+
+            lighting.SubmitPointLight(flash.Position, flashHeight, flash.Color, ringSize * 5f, fade * 1.2f);
         }
 
         for (int i = 0; i < boltCount; i++)
-            DrawBolt(spriteBatch, bolts[i]);
+            DrawBolt(renderer, camera, lighting, bolts[i]);
 
         for (int i = 0; i < particleCount; i++)
         {
@@ -276,14 +288,15 @@ class CombatEffectsSystem
             float t = MathHelper.Clamp(particle.Age / particle.Lifetime, 0f, 1f);
             float scale = MathHelper.Lerp(particle.StartScale, particle.EndScale, t);
 
-            spriteBatch.Draw(circleTexture, particle.Position, null, particle.Color * (1f - t),
-                0f, circleOrigin, scale / circleTexture.Width, SpriteEffects.None, 0f);
+            renderer.DrawSprite(camera, circleTexture, null, particle.Position, particle.Height,
+                scale, scale, origin, 0f, particle.Color * (1f - t), additive: true);
         }
     }
 
-    private void DrawBolt(SpriteBatch spriteBatch, CombatBolt bolt)
+    private void DrawBolt(BillboardRenderer renderer, ArenaCamera camera, ArenaLighting lighting, CombatBolt bolt)
     {
         const int segments = 5;
+        const float boltHeight = 18f;
         Vector2 delta = bolt.End - bolt.Start;
         float length = delta.Length();
         if (length < 1f)
@@ -293,37 +306,25 @@ class CombatEffectsSystem
         float fade = 1f - MathHelper.Clamp(bolt.Age / bolt.Lifetime, 0f, 1f);
         Color color = bolt.Color * fade;
 
-        Span<Vector2> points = stackalloc Vector2[segments + 1];
-        points[0] = bolt.Start;
-        points[segments] = bolt.End;
+        Span<Vector3> points = stackalloc Vector3[segments + 1];
+        points[0] = new Vector3(bolt.Start.X, boltHeight, bolt.Start.Y);
+        points[segments] = new Vector3(bolt.End.X, boltHeight, bolt.End.Y);
 
         for (int i = 1; i < segments; i++)
         {
             float t = i / (float)segments;
             float jitter = MathF.Sin(bolt.Seed + bolt.Age * 60f + i * 2.7f) * length * 0.09f;
-            points[i] = Vector2.Lerp(bolt.Start, bolt.End, t) + perpendicular * jitter;
+            Vector2 flat = Vector2.Lerp(bolt.Start, bolt.End, t) + perpendicular * jitter;
+            float verticalJitter = MathF.Cos(bolt.Seed * 1.7f + bolt.Age * 50f + i * 3.1f) * length * 0.05f;
+            points[i] = new Vector3(flat.X, boltHeight + verticalJitter, flat.Y);
         }
 
         for (int i = 0; i < segments; i++)
-            DrawSegment(spriteBatch, points[i], points[i + 1], bolt.Width * 2.5f, color * 0.25f);
+            renderer.DrawBeam3D(camera, blankTexture, points[i], points[i + 1], bolt.Width * 2.5f, color * 0.25f);
 
         for (int i = 0; i < segments; i++)
-            DrawSegment(spriteBatch, points[i], points[i + 1], bolt.Width, color);
-    }
+            renderer.DrawBeam3D(camera, blankTexture, points[i], points[i + 1], bolt.Width, color);
 
-    private void DrawSegment(SpriteBatch spriteBatch, Vector2 start, Vector2 end, float width, Color color)
-    {
-        Vector2 segment = end - start;
-        float length = segment.Length();
-        if (length < 0.5f)
-            return;
-
-        float angle = MathF.Atan2(segment.Y, segment.X);
-        Vector2 center = (start + end) * 0.5f;
-        Vector2 origin = new Vector2(blankTexture.Width / 2f, blankTexture.Height / 2f);
-
-        spriteBatch.Draw(blankTexture, center, null, color, angle, origin,
-            new Vector2(length / blankTexture.Width, width / blankTexture.Height),
-            SpriteEffects.None, 0f);
+        lighting.SubmitPointLight((bolt.Start + bolt.End) * 0.5f, boltHeight, bolt.Color, length * 0.6f + 40f, fade);
     }
 }

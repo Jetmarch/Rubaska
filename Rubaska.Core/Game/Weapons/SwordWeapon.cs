@@ -2,6 +2,7 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Rubaska.Core.Config;
+using Rubaska.Core.Rendering;
 
 namespace Rubaska.Core.Weapons;
 
@@ -97,7 +98,7 @@ class SwordWeapon : ActiveWeapon
         return dot >= cosHalfAngle;
     }
 
-    public override void DrawOver(GameTime gameTime, SpriteBatch spriteBatch, Texture2D circleTexture)
+    public override void DrawOver(GameTime gameTime, BillboardRenderer renderer, ArenaCamera camera, ArenaLighting lighting, Texture2D circleTexture)
     {
         if (swingTimeRemaining <= 0f || player == null)
             return;
@@ -109,9 +110,8 @@ class SwordWeapon : ActiveWeapon
         float sweep = MathHelper.Lerp(-halfAngle * 0.35f, halfAngle * 0.35f, progress);
         float radius = swingRange * (0.82f + 0.18f * progress);
 
-        Vector2 origin = new Vector2(circleTexture.Width / 2f);
         int segments = Math.Max(5, (int)MathF.Ceiling(MathHelper.ToDegrees(swingAngle) / 8f));
-        float blobScale = swingRange * 0.42f / circleTexture.Width;
+        float blobSize = swingRange * 0.42f;
 
         for (int i = 0; i <= segments; i++)
         {
@@ -123,8 +123,10 @@ class SwordWeapon : ActiveWeapon
             float angle = baseAngle - halfAngle + swingAngle * t + sweep * 0.4f;
             Vector2 position = player.Position + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * radius;
 
-            spriteBatch.Draw(circleTexture, position, null, config.TintColor * (fade * edge * 0.8f),
-                angle, origin, blobScale, SpriteEffects.None, 0f);
+            renderer.DrawGroundDecal(circleTexture, null, position, 2.5f, blobSize, blobSize * 0.5f,
+                angle, config.TintColor * (fade * edge * 0.8f), additive: true);
         }
+
+        lighting.SubmitPointLight(player.Position + swingDirection * (radius * 0.7f), 18f, config.TintColor, radius, fade * 0.8f);
     }
 }

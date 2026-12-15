@@ -12,6 +12,14 @@
   // hitFlashTime, xpReward); omitted stats default to 1. Multipliers stack
   // multiplicatively with the player's enemySpeed/enemyDamage upgrades.
   // Without a "spawner" section the arena uses the legacy constant-based spawner.
+  // Static obstacles: center "x"/"y", footprint "width"/"depth", visual "height".
+  "obstacles": [
+    { "x": 1760, "y": 2000, "width": 80, "depth": 80, "height": 88, "color": "#8A7F70" },
+    { "x": 2240, "y": 2000, "width": 80, "depth": 80, "height": 88, "color": "#8A7F70" },
+    { "x": 2000, "y": 1680, "width": 220, "depth": 64, "height": 56, "color": "#7D7468" },
+    { "x": 2000, "y": 2360, "width": 64, "depth": 200, "height": 64, "color": "#7D7468" },
+    { "x": 1500, "y": 1500, "width": 120, "depth": 90, "height": 48, "color": "#6E5F4E" }
+  ],
   "spawner": {
     "phases": [
       { "enemyType": "monsterA", "from": 0, "to": 150, "interval": 1.0, "batchSize": 6 },

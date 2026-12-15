@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Rubaska.Core.Config;
+using Rubaska.Core.Rendering;
 
 namespace Rubaska.Core.Items;
 
@@ -174,7 +175,7 @@ class ShieldItem : Item
         return config.PushForce * player.Stats.ShieldPushMultiplier * massFactor * chainScale;
     }
 
-    public override void DrawUnder(GameTime gameTime, SpriteBatch spriteBatch, Texture2D circleTexture)
+    public override void DrawUnder(GameTime gameTime, BillboardRenderer renderer, ArenaCamera camera, Texture2D circleTexture)
     {
         if (player == null || (!isRaised && pushVisualRemaining <= 0f))
             return;
@@ -182,14 +183,13 @@ class ShieldItem : Item
         float baseAngle = MathF.Atan2(aimDirection.Y, aimDirection.X);
         float halfAngle = config.ConeAngle * 0.5f;
         int segments = Math.Max(5, (int)MathF.Ceiling(MathHelper.ToDegrees(config.ConeAngle) / 10f));
-        Vector2 origin = new Vector2(circleTexture.Width / 2f);
 
         if (isRaised)
         {
             for (int ring = 0; ring < 2; ring++)
             {
                 float radiusFraction = ring == 0 ? 0.55f : 0.95f;
-                float blobScale = config.Radius * (ring == 0 ? 0.5f : 0.35f) / circleTexture.Width;
+                float blobSize = config.Radius * (ring == 0 ? 0.5f : 0.35f);
 
                 for (int i = 0; i <= segments; i++)
                 {
@@ -199,17 +199,17 @@ class ShieldItem : Item
                         + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * (config.Radius * radiusFraction);
                     float edge = MathHelper.Clamp(1f - MathF.Abs(t - 0.5f) * 1.5f, 0f, 1f);
 
-                    spriteBatch.Draw(circleTexture, position, null, config.TintColor * (0.22f + 0.2f * edge),
-                        angle, origin, blobScale, SpriteEffects.None, 0f);
+                    renderer.DrawGroundDecal(circleTexture, null, position, 1.5f, blobSize, blobSize * 0.5f,
+                        angle, config.TintColor * (0.22f + 0.2f * edge), additive: true);
                 }
             }
         }
 
         if (pushVisualRemaining > 0f)
-            DrawPushWave(spriteBatch, circleTexture, origin);
+            DrawPushWave(renderer, circleTexture);
     }
 
-    private void DrawPushWave(SpriteBatch spriteBatch, Texture2D circleTexture, Vector2 origin)
+    private void DrawPushWave(BillboardRenderer renderer, Texture2D circleTexture)
     {
         float progress = 1f - pushVisualRemaining / PushVisualDuration;
         float fade = 1f - progress;
@@ -217,7 +217,7 @@ class ShieldItem : Item
         float halfAngle = config.ConeAngle * 0.5f;
         int segments = Math.Max(5, (int)MathF.Ceiling(MathHelper.ToDegrees(config.ConeAngle) / 8f));
         float radius = pushRange * (0.7f + 0.5f * progress);
-        float blobScale = pushRange * 0.4f / circleTexture.Width;
+        float blobSize = pushRange * 0.4f;
 
         for (int i = 0; i <= segments; i++)
         {
@@ -226,8 +226,8 @@ class ShieldItem : Item
             Vector2 position = player.Position + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * radius;
             float edge = MathHelper.Clamp(1f - MathF.Abs(t - 0.5f) * 1.5f, 0f, 1f);
 
-            spriteBatch.Draw(circleTexture, position, null, config.TintColor * (fade * (0.35f + 0.45f * edge)),
-                angle, origin, blobScale, SpriteEffects.None, 0f);
+            renderer.DrawGroundDecal(circleTexture, null, position, 2f, blobSize, blobSize * 0.5f,
+                angle, config.TintColor * (fade * (0.35f + 0.45f * edge)), additive: true);
         }
     }
 }

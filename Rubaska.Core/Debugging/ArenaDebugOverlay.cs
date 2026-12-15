@@ -6,6 +6,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Rubaska.Core.Config;
 using Rubaska.Core.Inputs;
+using Rubaska.Core.Rendering;
 
 namespace Rubaska.Core.Debugging;
 
@@ -57,9 +58,6 @@ class ArenaDebugOverlay
 
     public bool IsEnabled { get; private set; }
 
-    /// <summary>World-space top-left corner of the view; the scene sets it every frame before drawing.</summary>
-    public Vector2 ViewPosition { get; set; }
-
     public ArenaDebugOverlay(WorldGrid grid, FlowField flowField, IReadOnlyList<Enemy> enemies,
         SpawnTimeline spawnTimeline, Vector2 viewSize)
     {
@@ -89,17 +87,26 @@ class ArenaDebugOverlay
             IsEnabled = !IsEnabled;
     }
 
-    public void Draw(SpriteBatch spriteBatch)
+    public void DrawWorld(BillboardRenderer renderer, ArenaCamera camera, Texture2D blankTexture)
     {
         if (!IsEnabled)
             return;
 
-        DrawFlowField(spriteBatch);
-        DrawEnemies(spriteBatch);
-        DrawTimeline(spriteBatch);
+        DrawFlowField(renderer, camera, blankTexture);
+        DrawEnemies(renderer, camera, blankTexture);
     }
 
-    private void DrawFlowField(SpriteBatch spriteBatch)
+    public void DrawScreen(SpriteBatch spriteBatch, Matrix globalTransform)
+    {
+        if (!IsEnabled)
+            return;
+
+        spriteBatch.Begin(SpriteSortMode.Deferred, null, null, null, null, null, globalTransform);
+        DrawTimeline(spriteBatch);
+        spriteBatch.End();
+    }
+
+    private void DrawFlowField(BillboardRenderer renderer, ArenaCamera camera, Texture2D blankTexture)
     {
         int maxCost = 0;
 
@@ -122,7 +129,7 @@ class ArenaDebugOverlay
 
                 if (!_grid.IsWalkable(cell))
                 {
-                    DrawCell(spriteBatch, cell, BlockedCellColor);
+                    DrawCell(renderer, camera, blankTexture, cell, BlockedCellColor);
                     continue;
                 }
 
@@ -130,7 +137,7 @@ class ArenaDebugOverlay
 
                 if (cost == int.MaxValue)
                 {
-                    DrawCell(spriteBatch, cell, UnreachableCellColor);
+                    DrawCell(renderer, camera, blankTexture, cell, UnreachableCellColor);
                     continue;
                 }
 
@@ -143,15 +150,15 @@ class ArenaDebugOverlay
                 Color color = Color.Lerp(FlowNearColor, FlowFarColor, t);
                 Vector2 center = _grid.CellCenter(cell);
 
-                DrawLine(spriteBatch, center, center + direction * (_grid.CellSize * ArrowLengthFactor), color);
+                DrawLine(renderer, camera, blankTexture, center, center + direction * (_grid.CellSize * ArrowLengthFactor), color);
             }
         }
 
         if (_grid.IsWalkable(_flowField.TargetCell))
-            DrawCell(spriteBatch, _flowField.TargetCell, TargetCellColor);
+            DrawCell(renderer, camera, blankTexture, _flowField.TargetCell, TargetCellColor);
     }
 
-    private void DrawEnemies(SpriteBatch spriteBatch)
+    private void DrawEnemies(BillboardRenderer renderer, ArenaCamera camera, Texture2D blankTexture)
     {
         foreach (Enemy enemy in _enemies)
         {
@@ -162,9 +169,9 @@ class ArenaDebugOverlay
             float length = enemy.BoundingRectangle.Height;
             float halfAngle = enemy.AttackConeHalfAngle;
 
-            DrawLine(spriteBatch, enemy.Position, enemy.Position + enemy.Heading * length, HeadingColor);
-            DrawLine(spriteBatch, enemy.Position, enemy.Position + AngleToVector(headingAngle - halfAngle) * length, ConeColor);
-            DrawLine(spriteBatch, enemy.Position, enemy.Position + AngleToVector(headingAngle + halfAngle) * length, ConeColor);
+            DrawLine(renderer, camera, blankTexture, enemy.Position, enemy.Position + enemy.Heading * length, HeadingColor);
+            DrawLine(renderer, camera, blankTexture, enemy.Position, enemy.Position + AngleToVector(headingAngle - halfAngle) * length, ConeColor);
+            DrawLine(renderer, camera, blankTexture, enemy.Position, enemy.Position + AngleToVector(headingAngle + halfAngle) * length, ConeColor);
         }
     }
 
@@ -177,7 +184,7 @@ class ArenaDebugOverlay
         float windowStart = now - TimelinePastSeconds;
         float windowLength = TimelinePastSeconds + TimelineFutureSeconds;
 
-        float stripX = ViewPosition.X + TimelineMargin;
+        float stripX = TimelineMargin;
         float stripWidth = _viewSize.X - TimelineMargin * 2f;
         if (stripWidth <= 0f)
             return;
@@ -213,7 +220,7 @@ class ArenaDebugOverlay
 
         int laneCount = Math.Max(laneEnds.Count, 1);
         float lanesHeight = laneCount * TimelineLaneHeight;
-        float stripTop = ViewPosition.Y + _viewSize.Y - TimelineMargin - lanesHeight
+        float stripTop = _viewSize.Y - TimelineMargin - lanesHeight
             - TimelineEventBandHeight - 16f;
 
         FillRect(spriteBatch, stripX, stripTop, stripWidth, lanesHeight + TimelineEventBandHeight,
@@ -286,12 +293,11 @@ class ArenaDebugOverlay
             TimelineNowColor, 0f, Vector2.Zero, TimelineLabelScale, SpriteEffects.None, 0f);
     }
 
-    private void DrawCell(SpriteBatch spriteBatch, Point cell, Color color)
+    private void DrawCell(BillboardRenderer renderer, ArenaCamera camera, Texture2D blankTexture, Point cell, Color color)
     {
         float size = _grid.CellSize;
-
-        spriteBatch.Draw(_blankTexture,
-            new Rectangle((int)(cell.X * size), (int)(cell.Y * size), (int)size, (int)size), color);
+        Vector2 center = new Vector2((cell.X + 0.5f) * size, (cell.Y + 0.5f) * size);
+        renderer.DrawGroundDecal(blankTexture, null, center, 0.4f, size, size, 0f, color);
     }
 
     private void FillRect(SpriteBatch spriteBatch, float x, float y, float width, float height, Color color)
@@ -299,18 +305,12 @@ class ArenaDebugOverlay
         spriteBatch.Draw(_blankTexture, new Rectangle((int)x, (int)y, (int)width, (int)height), color);
     }
 
-    private void DrawLine(SpriteBatch spriteBatch, Vector2 from, Vector2 to, Color color)
+    private void DrawLine(BillboardRenderer renderer, ArenaCamera camera, Texture2D blankTexture, Vector2 from, Vector2 to, Color color)
     {
-        Vector2 delta = to - from;
-        float length = delta.Length();
-
-        if (length < 0.0001f)
-            return;
-
-        float angle = MathF.Atan2(delta.Y, delta.X);
-        Vector2 scale = new Vector2(length / _blankTexture.Width, LineThickness / _blankTexture.Height);
-
-        spriteBatch.Draw(_blankTexture, from, null, color, angle, Vector2.Zero, scale, SpriteEffects.None, 0f);
+        renderer.DrawBeam3D(camera, blankTexture,
+            new Vector3(from.X, 1.2f, from.Y),
+            new Vector3(to.X, 1.2f, to.Y),
+            LineThickness, color, additive: false);
     }
 
     private static string FormatTime(float seconds)

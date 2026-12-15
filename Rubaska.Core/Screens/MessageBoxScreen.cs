@@ -17,6 +17,7 @@ class MessageBoxScreen : GameScreen
     private Texture2D gradientTexture;
     private readonly bool toastMessage;
     private readonly TimeSpan toastDuration;
+    private readonly bool darkenBackground;
     private TimeSpan toastTimer;
     private Vector2 yesButtonPosition;
     private Vector2 noButtonPosition;
@@ -53,7 +54,8 @@ class MessageBoxScreen : GameScreen
     /// <param name="includeUsageText">Indicates whether to include usage text.</param>
     /// <param name="toastDuration">The duration for toast messages.</param>
     /// <param name="toastMessage">Indicates whether this is a toast message.</param>
-    public MessageBoxScreen(string message, bool includeUsageText, TimeSpan toastDuration, bool toastMessage = false)
+    /// <param name="darkenBackground">Indicates whether to darken the screens beneath this popup.</param>
+    public MessageBoxScreen(string message, bool includeUsageText, TimeSpan toastDuration, bool toastMessage = false, bool darkenBackground = true)
     {
         string usageText = $"{Environment.NewLine}{Environment.NewLine}{Resources.YesButtonHelp}{Environment.NewLine}{Resources.NoButtonHelp}";
 
@@ -64,6 +66,7 @@ class MessageBoxScreen : GameScreen
 
         this.toastMessage = toastMessage;
         this.toastDuration = toastDuration;
+        this.darkenBackground = darkenBackground;
         this.toastTimer = TimeSpan.Zero;
 
         IsPopup = true;
@@ -186,7 +189,8 @@ class MessageBoxScreen : GameScreen
         SpriteFont font = ScreenManager.Font;
 
         // Darken down any other screens that were drawn beneath the popup.
-        ScreenManager.FadeBackBufferToBlack(TransitionAlpha * 2 / 3);
+        if (darkenBackground)
+            ScreenManager.FadeBackBufferToBlack(TransitionAlpha * 2 / 3);
 
         // Fade the popup alpha during transitions.
         Color color = Color.White * TransitionAlpha;

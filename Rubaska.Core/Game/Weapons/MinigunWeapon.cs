@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Rubaska.Core.Config;
+using Rubaska.Core.Rendering;
 
 namespace Rubaska.Core.Weapons;
 
@@ -14,6 +15,7 @@ namespace Rubaska.Core.Weapons;
 class MinigunWeapon : SpinUpWeapon
 {
     private const float MuzzleOffset = 22f;
+    private const float BeamHeight = 24f;
     private const int MaxTracers = 32;
     private const int MaxPierceHits = 16;
     private static readonly float DefaultSpreadPerExtraShot = MathHelper.ToRadians(6f);
@@ -164,27 +166,27 @@ class MinigunWeapon : SpinUpWeapon
         nextTracer = (nextTracer + 1) % tracers.Length;
     }
 
-    public override void DrawOver(GameTime gameTime, SpriteBatch spriteBatch, Texture2D circleTexture)
+    public override void DrawOver(GameTime gameTime, BillboardRenderer renderer, ArenaCamera camera, ArenaLighting lighting, Texture2D circleTexture)
     {
         if (player == null || !player.IsAlive)
             return;
 
-        Vector2 origin = new Vector2(circleTexture.Width / 2f);
-        float angle = MathF.Atan2(aimDirection.Y, aimDirection.X);
+        Vector2 origin = new Vector2(0.5f);
         float jitter = MathF.Sin(visualTime * 53f) * 0.5f + MathF.Sin(visualTime * 91f) * 0.5f;
         Vector2 muzzle = player.Position + aimDirection * MuzzleOffset;
 
         if (TriggerHeld && IsFullySpunUp)
         {
             float flashSize = 12f + jitter * 4f;
-            spriteBatch.Draw(circleTexture, muzzle, null, config.TintColor * 0.8f,
-                angle, origin, flashSize / circleTexture.Width, SpriteEffects.None, 0f);
+            renderer.DrawSprite(camera, circleTexture, null, muzzle, BeamHeight, flashSize, flashSize,
+                origin, 0f, config.TintColor * 0.8f, additive: true);
+            lighting.SubmitPointLight(muzzle, BeamHeight, config.TintColor, 90f, 1f);
         }
         else if (SpinUp > 0f)
         {
             float chargeSize = 4f + 16f * SpinUp;
-            spriteBatch.Draw(circleTexture, muzzle, null, config.TintColor * (0.3f + 0.45f * SpinUp),
-                angle, origin, chargeSize / circleTexture.Width, SpriteEffects.None, 0f);
+            renderer.DrawSprite(camera, circleTexture, null, muzzle, BeamHeight, chargeSize, chargeSize,
+                origin, 0f, config.TintColor * (0.3f + 0.45f * SpinUp), additive: true);
         }
 
         float travelTime = TracerLifetime * 0.7f;
@@ -200,29 +202,16 @@ class MinigunWeapon : SpinUpWeapon
 
             Vector2 head = Vector2.Lerp(tracer.Start, tracer.End, headT);
             Vector2 tail = Vector2.Lerp(tracer.Start, tracer.End, tailT);
-            Vector2 segment = head - tail;
-            float length = segment.Length();
-            if (length < 1f)
+            if (Vector2.DistanceSquared(head, tail) < 1f)
                 continue;
 
-            Vector2 center = (head + tail) * 0.5f;
-            float segmentAngle = MathF.Atan2(segment.Y, segment.X);
+            Vector3 start3D = new Vector3(tail.X, BeamHeight, tail.Y);
+            Vector3 end3D = new Vector3(head.X, BeamHeight, head.Y);
 
-            DrawSegment(spriteBatch, circleTexture, center, segmentAngle, origin,
-                length, tracer.Width * 3f, config.TintColor * (0.2f * fade));
-            DrawSegment(spriteBatch, circleTexture, center, segmentAngle, origin,
-                length, tracer.Width * (1f + jitter * 0.15f), config.TintColor * (0.85f * fade));
-            DrawSegment(spriteBatch, circleTexture, center, segmentAngle, origin,
-                length, Math.Max(1.5f, tracer.Width * 0.45f), Color.White * (0.9f * fade));
+            renderer.DrawBeam3D(camera, circleTexture, start3D, end3D, tracer.Width * 3f, config.TintColor * (0.2f * fade));
+            renderer.DrawBeam3D(camera, circleTexture, start3D, end3D, tracer.Width * (1f + jitter * 0.15f), config.TintColor * (0.85f * fade));
+            renderer.DrawBeam3D(camera, circleTexture, start3D, end3D, Math.Max(1.5f, tracer.Width * 0.45f), Color.White * (0.9f * fade));
         }
-    }
-
-    private static void DrawSegment(SpriteBatch spriteBatch, Texture2D circleTexture,
-        Vector2 center, float angle, Vector2 origin, float length, float thickness, Color color)
-    {
-        spriteBatch.Draw(circleTexture, center, null, color, angle,
-            origin, new Vector2(length / circleTexture.Width, thickness / circleTexture.Height),
-            SpriteEffects.None, 0f);
     }
 
     private static Vector2 Rotate(Vector2 vector, float radians)

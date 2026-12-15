@@ -42,6 +42,7 @@ static class GameConfig
 
     public static PlayerConfig Player { get; } = new PlayerConfig();
     public static ExperienceConfig Experience { get; } = new ExperienceConfig();
+    public static RenderConfig Render { get; } = new RenderConfig();
     public static IReadOnlyDictionary<string, EnemyConfig> Enemies => enemies;
     public static IReadOnlyDictionary<string, WeaponConfig> Weapons => weapons;
     public static IReadOnlyDictionary<string, ItemConfig> Items => items;
@@ -61,6 +62,7 @@ static class GameConfig
     {
         Player.CopyFrom(LoadFile(Path.Combine(ConfigDirectory, "player.json"), new PlayerConfig()));
         Experience.CopyFrom(LoadFile(Path.Combine(ConfigDirectory, "experience.json"), new ExperienceConfig()));
+        Render.CopyFrom(LoadFile(Path.Combine(ConfigDirectory, "render.json"), new RenderConfig()));
 
         string enemiesDirectory = Path.Combine(ConfigDirectory, "enemies");
         if (Directory.Exists(enemiesDirectory))

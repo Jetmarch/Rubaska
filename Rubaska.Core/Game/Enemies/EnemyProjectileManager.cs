@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Rubaska.Core.Rendering;
 
 namespace Rubaska.Core.Enemies;
 
@@ -49,9 +50,16 @@ class EnemyProjectileManager
         }
     }
 
-    public void Draw(SpriteBatch spriteBatch)
+    public void Clear()
     {
         foreach (EnemyProjectile projectile in projectiles)
-            projectile.Draw(spriteBatch, circleTexture);
+            pool.Return(projectile);
+        projectiles.Clear();
+    }
+
+    public void Draw(BillboardRenderer renderer, ArenaCamera camera, ArenaLighting lighting)
+    {
+        foreach (EnemyProjectile projectile in projectiles)
+            projectile.Draw(renderer, camera, lighting, circleTexture);
     }
 }

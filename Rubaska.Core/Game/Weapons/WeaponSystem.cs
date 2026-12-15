@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Rubaska.Core.Config;
 using Rubaska.Core.Effects;
+using Rubaska.Core.Rendering;
 
 namespace Rubaska.Core.Weapons;
 
@@ -171,23 +172,34 @@ class WeaponSystem
         }
     }
 
-    /// <summary>Zones and auras, drawn below enemies.</summary>
-    public void DrawUnder(GameTime gameTime, SpriteBatch spriteBatch)
+    public void Clear()
     {
-        foreach (DamageZone zone in zones)
-            zone.Draw(spriteBatch, circleTexture, ringTexture);
+        foreach (PlayerProjectile projectile in projectiles)
+            projectilePool.Return(projectile);
+        projectiles.Clear();
 
-        foreach (Weapon weapon in weapons)
-            weapon.DrawUnder(gameTime, spriteBatch, circleTexture, ringTexture);
+        foreach (DamageZone zone in zones)
+            zonePool.Return(zone);
+        zones.Clear();
     }
 
-    /// <summary>Orbitals and projectiles, drawn above the player.</summary>
-    public void DrawOver(GameTime gameTime, SpriteBatch spriteBatch)
+    /// <summary>Ground zones and auras, drawn below units.</summary>
+    public void DrawUnder(GameTime gameTime, BillboardRenderer renderer, ArenaCamera camera)
+    {
+        foreach (DamageZone zone in zones)
+            zone.Draw(renderer, camera, circleTexture, ringTexture);
+
+        foreach (Weapon weapon in weapons)
+            weapon.DrawUnder(gameTime, renderer, camera, circleTexture, ringTexture);
+    }
+
+    /// <summary>Orbitals, beams and projectiles, drawn above the ground.</summary>
+    public void DrawOver(GameTime gameTime, BillboardRenderer renderer, ArenaCamera camera, ArenaLighting lighting)
     {
         foreach (Weapon weapon in weapons)
-            weapon.DrawOver(gameTime, spriteBatch, circleTexture);
+            weapon.DrawOver(gameTime, renderer, camera, lighting, circleTexture);
 
         foreach (PlayerProjectile projectile in projectiles)
-            projectile.Draw(spriteBatch, circleTexture, projectile.Color);
+            projectile.Draw(renderer, camera, lighting, circleTexture, projectile.Color);
     }
 }

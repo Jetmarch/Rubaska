@@ -9,28 +9,29 @@ using Rubaska.Core.Config;
 using Rubaska.Core.Inputs;
 using Rubaska.Core.Items;
 using Rubaska.Core.Physics;
+using Rubaska.Core.Rendering;
 
 namespace Rubaska.Core;
 
 class Player : ICollisionBody
 {
     private const float GamePadDeadZoneSquared = 0.25f;
-    private const string DefaultSpriteSet = "Sprites/Player";
 
     private readonly ContentManager content;
+    private BakedCharacterSet model;
 
-    private Animation idleAnimation;
-    private Animation runAnimation;
-    private Animation dieAnimation;
-
-    private SpriteEffects flip = SpriteEffects.None;
-    private AnimationPlayer sprite;
+    private string currentClip = "Idle";
+    private int frameIndex;
+    private float clipTime;
+    private bool isClipFinished;
+    private Vector2 facing = -Vector2.UnitX;
 
     private SoundEffect killedSound;
     private SoundEffect powerUpSound;
 
     private bool isAlive;
     public bool IsAlive => isAlive;
+    public bool IsDeathAnimationFinished => !isAlive && isClipFinished;
 
     public float Health { get; private set; }
     public float MaxHealth => (Character.MaxHealth ?? GameConfig.Player.MaxHealth) + Stats.MaxHealthBonus;
@@ -67,8 +68,9 @@ class Player : ICollisionBody
     {
         get
         {
-            int left = (int)Math.Round(Position.X - sprite.Origin.X) + localBounds.X;
-            int top = (int)Math.Round(Position.Y - sprite.Origin.Y) + localBounds.Y;
+            Vector2 origin = model.Origin;
+            int left = (int)Math.Round(Position.X - origin.X) + localBounds.X;
+            int top = (int)Math.Round(Position.Y - origin.Y) + localBounds.Y;
 
             return new Rectangle(left, top, localBounds.Width, localBounds.Height);
         }
@@ -84,10 +86,11 @@ class Player : ICollisionBody
         Color.Yellow,
     };
 
-    public Player(ContentManager content, Vector2 position, CharacterConfig character)
+    public Player(ContentManager content, Vector2 position, CharacterConfig character, BakedCharacterSet model)
     {
         this.content = content;
         Character = character;
+        this.model = model;
 
         ResolveDashConfig();
         Dash = new DashAbility(dashConfig);
@@ -103,6 +106,22 @@ class Player : ICollisionBody
         ResolveDashConfig();
     }
 
+    public void ReloadModel(BakedCharacterSet newModel)
+    {
+        model = newModel;
+        LoadContentBounds();
+    }
+
+    private void LoadContentBounds()
+    {
+        int frameSize = (int)model.WorldFrameSize;
+        int width = (int)(frameSize * 0.36f);
+        int left = (frameSize - width) / 2;
+        int height = (int)(frameSize * 0.74f);
+        int top = frameSize - height;
+        localBounds = new Rectangle(left, top, width, height);
+    }
+
     private void ResolveDashConfig()
     {
         if (Character.Dash != null)
@@ -113,32 +132,10 @@ class Player : ICollisionBody
 
     private void LoadContent()
     {
-        string spriteSet = Character.SpriteSet ?? DefaultSpriteSet;
-        try
-        {
-            LoadAnimations(spriteSet);
-        }
-        catch (ContentLoadException) when (spriteSet != DefaultSpriteSet)
-        {
-            Console.WriteLine($"Sprite set '{spriteSet}' not found, falling back to '{DefaultSpriteSet}'.");
-            LoadAnimations(DefaultSpriteSet);
-        }
-
-        int width = (int)(idleAnimation.FrameWidth * 0.4);
-        int left = (idleAnimation.FrameWidth - width) / 2;
-        int height = (int)(idleAnimation.FrameHeight * 0.8);
-        int top = idleAnimation.FrameHeight - height;
-        localBounds = new Rectangle(left, top, width, height);
+        LoadContentBounds();
 
         killedSound = content.Load<SoundEffect>("Sounds/PlayerKilled");
         powerUpSound = content.Load<SoundEffect>("Sounds/PlayerPowerUp");
-    }
-
-    private void LoadAnimations(string spriteSet)
-    {
-        idleAnimation = new Animation(content.Load<Texture2D>($"{spriteSet}/Idle"), 0.6f, true);
-        runAnimation = new Animation(content.Load<Texture2D>($"{spriteSet}/Run"), 0.1f, true);
-        dieAnimation = new Animation(content.Load<Texture2D>($"{spriteSet}/Die"), 0.1f, false);
     }
 
     public void Reset(Vector2 position)
@@ -149,50 +146,102 @@ class Player : ICollisionBody
         SpeedModifiers.Clear();
         Dash.Reset();
         Item = null;
-        lastMoveDirection = Vector2.UnitX;
+        lastMoveDirection = -Vector2.UnitX;
+        facing = lastMoveDirection;
         Health = MaxHealth;
         Level = 1;
         Experience = 0f;
         isAlive = true;
-        sprite.PlayAnimation(idleAnimation);
+        PlayClip("Idle");
     }
 
-    public void Update(GameTime gameTime, InputState inputState)
+    public void Update(GameTime gameTime, InputState inputState, ArenaCamera camera)
     {
-        if (!IsAlive)
-            return;
+        float elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
 
-        HandleInput(inputState);
+        if (!IsAlive)
+        {
+            movement = Vector2.Zero;
+            Velocity = Vector2.Zero;
+            AdvanceAnimation(elapsed);
+            return;
+        }
+
+        HandleInput(inputState, camera);
 
         if (inputState.IsDashPressed())
             Dash.TryStart(movement.LengthSquared() > 0.0001f ? movement : lastMoveDirection, Stats);
 
-        Move((float)gameTime.ElapsedGameTime.TotalSeconds);
+        Move(elapsed);
+        AdvanceAnimation(elapsed);
     }
 
-    private void HandleInput(InputState inputState)
+    public void SetAimDirection(Vector2 aimDirection)
     {
-        movement = Vector2.Zero;
+        if (Velocity.LengthSquared() < 0.1f && aimDirection.LengthSquared() > 0.01f)
+            facing = Vector2.Normalize(aimDirection);
+    }
+
+    private void PlayClip(string clip)
+    {
+        if (currentClip == clip)
+            return;
+
+        currentClip = clip;
+        frameIndex = 0;
+        clipTime = 0f;
+        isClipFinished = false;
+    }
+
+    private void AdvanceAnimation(float elapsed)
+    {
+        clipTime += elapsed;
+        float frameTime = model.GetFrameTime(currentClip);
+        int frameCount = model.GetFrameCount(currentClip);
+
+        while (clipTime >= frameTime)
+        {
+            clipTime -= frameTime;
+            if (frameIndex < frameCount - 1)
+            {
+                frameIndex++;
+            }
+            else if (model.IsLooping(currentClip))
+            {
+                frameIndex = 0;
+            }
+            else
+            {
+                isClipFinished = true;
+            }
+        }
+    }
+
+    private void HandleInput(InputState inputState, ArenaCamera camera)
+    {
+        Vector2 screenMovement = Vector2.Zero;
 
         GamePadState gamePad = inputState.CurrentGamePadStates[0];
         if (gamePad.IsConnected)
         {
-            movement = new Vector2(gamePad.ThumbSticks.Left.X, -gamePad.ThumbSticks.Left.Y);
+            screenMovement = new Vector2(gamePad.ThumbSticks.Left.X, -gamePad.ThumbSticks.Left.Y);
 
-            if (movement.LengthSquared() < GamePadDeadZoneSquared)
-                movement = Vector2.Zero;
+            if (screenMovement.LengthSquared() < GamePadDeadZoneSquared)
+                screenMovement = Vector2.Zero;
         }
 
         KeyboardState keyboard = inputState.CurrentKeyboardStates[0];
 
         if (keyboard.IsKeyDown(InputBindings.Get(InputAction.MoveLeft)) || keyboard.IsKeyDown(Keys.Left) || gamePad.IsButtonDown(Buttons.DPadLeft))
-            movement.X = -1.0f;
+            screenMovement.X = -1.0f;
         if (keyboard.IsKeyDown(InputBindings.Get(InputAction.MoveRight)) || keyboard.IsKeyDown(Keys.Right) || gamePad.IsButtonDown(Buttons.DPadRight))
-            movement.X = 1.0f;
+            screenMovement.X = 1.0f;
         if (keyboard.IsKeyDown(InputBindings.Get(InputAction.MoveUp)) || keyboard.IsKeyDown(Keys.Up) || gamePad.IsButtonDown(Buttons.DPadUp))
-            movement.Y = -1.0f;
+            screenMovement.Y = -1.0f;
         if (keyboard.IsKeyDown(InputBindings.Get(InputAction.MoveDown)) || keyboard.IsKeyDown(Keys.Down) || gamePad.IsButtonDown(Buttons.DPadDown))
-            movement.Y = 1.0f;
+            screenMovement.Y = 1.0f;
+
+        movement = camera.ScreenToGroundDirection(screenMovement);
 
         if (movement.LengthSquared() > 0.0001f)
             lastMoveDirection = movement;
@@ -214,9 +263,14 @@ class Player : ICollisionBody
             powerUpTime = Math.Max(0.0f, powerUpTime - elapsed);
 
         if (Dash.IsDashing || Velocity.LengthSquared() > 0.0004f)
-            sprite.PlayAnimation(runAnimation);
+        {
+            facing = Vector2.Normalize(Velocity);
+            PlayClip("Run");
+        }
         else
-            sprite.PlayAnimation(idleAnimation);
+        {
+            PlayClip("Idle");
+        }
     }
 
     /// <summary>
@@ -289,7 +343,7 @@ class Player : ICollisionBody
     {
         isAlive = false;
         killedSound.Play();
-        sprite.PlayAnimation(dieAnimation);
+        PlayClip("Die");
         EventBus.Raise(new PlayerDied());
     }
 
@@ -299,19 +353,19 @@ class Player : ICollisionBody
         powerUpSound.Play();
     }
 
-    public void Draw(GameTime gameTime, SpriteBatch spriteBatch)
+    public void Draw(GameTime gameTime, BillboardRenderer renderer, ArenaCamera camera, ArenaLighting lighting)
     {
-        if (Velocity.X > 0)
-            flip = SpriteEffects.FlipHorizontally;
-        else if (Velocity.X < 0)
-            flip = SpriteEffects.None;
-
         Color color;
-        if (IsPoweredUp)
+        if (!isAlive)
+        {
+            color = Color.White;
+        }
+        else if (IsPoweredUp)
         {
             float t = ((float)gameTime.TotalGameTime.TotalSeconds + powerUpTime / GameConfig.Player.MaxPowerUpTime) * 20.0f;
             int colorIndex = (int)t % poweredUpColors.Length;
             color = poweredUpColors[colorIndex];
+            lighting.SubmitPointLight(Position, 24f, color, 90f, 0.8f);
         }
         else if (DebugInvulnerable)
         {
@@ -322,6 +376,8 @@ class Player : ICollisionBody
             color = Color.White;
         }
 
-        sprite.Draw(gameTime, spriteBatch, Position, flip, color);
+        int direction = model.GetDirectionIndex(facing, camera);
+        Rectangle frame = model.GetFrame(currentClip, frameIndex, direction);
+        renderer.DrawUnit(camera, model.Atlas, frame, Position, 0f, model.WorldFrameSize, model.WorldFrameSize, color);
     }
 }

@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Rubaska.Core.Config;
 using Rubaska.Core.Effects;
 using Rubaska.Core.Enemies;
+using Rubaska.Core.Rendering;
 
 namespace Rubaska.Core.StatusEffects;
 
@@ -54,9 +55,10 @@ class EnemyStatusEffects
         chill.Update(enemy, context, elapsed);
     }
 
-    public void DrawOverlay(AnimationPlayer sprite, SpriteBatch spriteBatch, Vector2 position, SpriteEffects flip)
+    public void DrawOverlay(BillboardRenderer renderer, ArenaCamera camera, AnimationPlayer sprite,
+        Vector2 groundPosition, float height, bool flipX)
     {
-        burn.DrawOverlay(sprite, spriteBatch, position, flip);
-        chill.DrawOverlay(sprite, spriteBatch, position, flip);
+        burn.DrawOverlay(renderer, camera, sprite, groundPosition, height, flipX);
+        chill.DrawOverlay(renderer, camera, sprite, groundPosition, height, flipX);
     }
 }

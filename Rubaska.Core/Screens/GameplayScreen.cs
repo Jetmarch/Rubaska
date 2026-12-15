@@ -26,11 +26,8 @@ partial class GameplayScreen : GameScreen
     private GamePadState currentGamePadState;
     private GamePadState previousGamePadState;
 
-    private const float GameOverDelay = 1.5f;
-
     private bool playerDied;
     private bool gameOverShown;
-    private float gameOverTimer;
 
     private int pendingLevelUps;
 
@@ -90,15 +87,11 @@ partial class GameplayScreen : GameScreen
         else
             pauseAlpha = Math.Max(pauseAlpha - 1f / 32, 0);
 
-        if (playerDied && !gameOverShown && !coveredByOtherScreen)
+        if (playerDied && !gameOverShown && !coveredByOtherScreen
+            && arenaScene.Player.IsDeathAnimationFinished)
         {
-            gameOverTimer += (float)gameTime.ElapsedGameTime.TotalSeconds;
-
-            if (gameOverTimer >= GameOverDelay)
-            {
-                gameOverShown = true;
-                ShowGameOverScreen();
-            }
+            gameOverShown = true;
+            ShowGameOverScreen();
         }
     }
 
@@ -114,7 +107,7 @@ partial class GameplayScreen : GameScreen
 
     private void ShowGameOverScreen()
     {
-        MessageBoxScreen gameOverMessageBox = new MessageBoxScreen(Resources.YouDied, false, TimeSpan.Zero);
+        MessageBoxScreen gameOverMessageBox = new MessageBoxScreen(Resources.YouDied, false, TimeSpan.Zero, darkenBackground: false);
 
         gameOverMessageBox.Accepted += GameOverMessageBoxClosed;
         gameOverMessageBox.Cancelled += GameOverMessageBoxClosed;
@@ -165,7 +158,8 @@ partial class GameplayScreen : GameScreen
 
         arenaScene.Draw(gameTime, spriteBatch, ScreenManager.GlobalTransformation);
 
-        hud.Draw(spriteBatch, ScreenManager.GlobalTransformation);
+        if (arenaScene.Player.IsAlive)
+            hud.Draw(spriteBatch, ScreenManager.GlobalTransformation);
 
         base.Draw(gameTime);
 

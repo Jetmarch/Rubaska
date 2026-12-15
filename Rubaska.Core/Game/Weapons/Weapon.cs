@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Rubaska.Core.Config;
 using Rubaska.Core.Effects;
+using Rubaska.Core.Rendering;
 
 namespace Rubaska.Core.Weapons;
 
@@ -130,13 +131,13 @@ abstract class Weapon
     {
     }
 
-    /// <summary>Drawn below enemies (damage zones, auras).</summary>
-    public virtual void DrawUnder(GameTime gameTime, SpriteBatch spriteBatch, Texture2D circleTexture, Texture2D ringTexture)
+    /// <summary>Drawn on the ground below units (damage zones, auras).</summary>
+    public virtual void DrawUnder(GameTime gameTime, BillboardRenderer renderer, ArenaCamera camera, Texture2D circleTexture, Texture2D ringTexture)
     {
     }
 
-    /// <summary>Drawn above the player (projectiles, orbitals).</summary>
-    public virtual void DrawOver(GameTime gameTime, SpriteBatch spriteBatch, Texture2D circleTexture)
+    /// <summary>Drawn above the ground (projectiles, orbitals, beams, melee swings).</summary>
+    public virtual void DrawOver(GameTime gameTime, BillboardRenderer renderer, ArenaCamera camera, ArenaLighting lighting, Texture2D circleTexture)
     {
     }
 }

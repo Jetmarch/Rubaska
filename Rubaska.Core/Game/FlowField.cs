@@ -45,13 +45,37 @@ class FlowField
 
     public void Update(Vector2 targetWorldPosition)
     {
-        Point targetCell = _grid.WorldToCell(targetWorldPosition);
+        Point targetCell = FindNearestWalkable(_grid.WorldToCell(targetWorldPosition));
 
         if (targetCell == _targetCell)
             return;
 
         _targetCell = targetCell;
         Rebuild();
+    }
+
+    private Point FindNearestWalkable(Point cell)
+    {
+        if (_grid.IsWalkable(cell))
+            return cell;
+
+        for (int radius = 1; radius <= 3; radius++)
+        {
+            for (int y = cell.Y - radius; y <= cell.Y + radius; y++)
+            {
+                for (int x = cell.X - radius; x <= cell.X + radius; x++)
+                {
+                    if (Math.Abs(x - cell.X) != radius && Math.Abs(y - cell.Y) != radius)
+                        continue;
+
+                    Point candidate = new Point(x, y);
+                    if (_grid.IsWalkable(candidate))
+                        return candidate;
+                }
+            }
+        }
+
+        return cell;
     }
 
     public void Rebuild()

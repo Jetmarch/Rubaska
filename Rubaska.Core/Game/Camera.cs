@@ -20,6 +20,7 @@ namespace Rubaska.Core
 
         public Viewport Viewport { get; set; }
         public Rectangle WorldBounds { get; set; }
+        public bool ClampToWorld { get; set; } = true;
 
         /// <summary>
         /// The world-space position of the top-left corner of the view.
@@ -77,6 +78,11 @@ namespace Rubaska.Core
             _shake = Math.Max(_shake, intensity);
         }
 
+        public void ResetShake()
+        {
+            _shake = 0f;
+        }
+
         public void Update(GameTime gameTime)
         {
             float deltaTime = (float)gameTime.ElapsedGameTime.TotalSeconds;
@@ -101,6 +107,9 @@ namespace Rubaska.Core
 
         private void ClampPosition()
         {
+            if (!ClampToWorld)
+                return;
+
             float maxX = Math.Max(WorldBounds.Left, WorldBounds.Right - Viewport.Width);
             float maxY = Math.Max(WorldBounds.Top, WorldBounds.Bottom - Viewport.Height);
 

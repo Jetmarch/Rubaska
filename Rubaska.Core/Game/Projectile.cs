@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Rubaska.Core.Rendering;
 
 namespace Rubaska.Core;
 
@@ -44,12 +45,12 @@ abstract class Projectile
         lifetimeRemaining = 0f;
     }
 
-    public void Draw(SpriteBatch spriteBatch, Texture2D circleTexture, Color color)
+    public void Draw(BillboardRenderer renderer, ArenaCamera camera, ArenaLighting lighting,
+        Texture2D circleTexture, Color color, float height = 16f)
     {
         float diameter = Radius * 2f;
-        Vector2 origin = new Vector2(circleTexture.Width / 2f, circleTexture.Height / 2f);
-        float scale = diameter / circleTexture.Width;
-
-        spriteBatch.Draw(circleTexture, Position, null, color, 0f, origin, scale, SpriteEffects.None, 0f);
+        Vector2 origin = new Vector2(0.5f);
+        renderer.DrawSprite(camera, circleTexture, null, Position, height, diameter, diameter, origin, 0f, color, additive: true);
+        lighting?.SubmitPointLight(Position, height, color, MathHelper.Max(40f, diameter * 5f), 0.7f);
     }
 }

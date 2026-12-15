@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Rubaska.Core.Rendering;
 
 namespace Rubaska.Core.Enemies;
 
@@ -35,8 +36,8 @@ class EnemyProjectile : Projectile
         return true;
     }
 
-    public void Draw(SpriteBatch spriteBatch, Texture2D circleTexture)
+    public void Draw(BillboardRenderer renderer, ArenaCamera camera, ArenaLighting lighting, Texture2D circleTexture)
     {
-        base.Draw(spriteBatch, circleTexture, ProjectileColor);
+        base.Draw(renderer, camera, lighting, circleTexture, ProjectileColor);
     }
 }

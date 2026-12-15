@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Rubaska.Core.Config;
+using Rubaska.Core.Rendering;
 
 namespace Rubaska.Core.Items;
 
@@ -59,13 +60,13 @@ abstract class Item
     /// <summary>Called when the player's health reaches 0; returns true when the item saves the player from death.</summary>
     public virtual bool TryPreventDeath(Player player) => false;
 
-    /// <summary>Drawn below enemies.</summary>
-    public virtual void DrawUnder(GameTime gameTime, SpriteBatch spriteBatch, Texture2D circleTexture)
+    /// <summary>Drawn on the ground below units.</summary>
+    public virtual void DrawUnder(GameTime gameTime, BillboardRenderer renderer, ArenaCamera camera, Texture2D circleTexture)
     {
     }
 
-    /// <summary>Drawn above the player.</summary>
-    public virtual void DrawOver(GameTime gameTime, SpriteBatch spriteBatch, Texture2D circleTexture)
+    /// <summary>Drawn above the ground.</summary>
+    public virtual void DrawOver(GameTime gameTime, BillboardRenderer renderer, ArenaCamera camera, Texture2D circleTexture)
     {
     }
 }

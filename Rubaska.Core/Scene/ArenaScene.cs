@@ -11,6 +11,7 @@ using Rubaska.Core.Enemies;
 using Rubaska.Core.Inputs;
 using Rubaska.Core.Items;
 using Rubaska.Core.Physics;
+using Rubaska.Core.Rendering;
 using Rubaska.Core.Upgrades;
 using Rubaska.Core.Weapons;
 
@@ -18,9 +19,20 @@ namespace Rubaska.Core.Scene;
 
 class ArenaScene
 {
+    private const float ObstacleAgentRadius = 18f;
+
     private ContentManager _content;
-    private Camera2D _camera;
+    private GraphicsDevice _graphicsDevice;
+    private Vector2 _viewSize;
+    private ArenaCamera _camera;
+    private ArenaLighting _lighting;
+    private SceneMeshRenderer _meshRenderer;
+    private BillboardRenderer _billboardRenderer;
+    private Effect _arenaEffect;
     private Texture2D _blankTexture;
+    private Texture2D _shadowTexture;
+    private List<Obstacle> _obstacles;
+    private ObstacleCollisionResolver _obstacleResolver;
 
     private Player _player;
     private UpgradeManager _upgrades;
@@ -57,14 +69,24 @@ class ArenaScene
     public void LoadContent(ContentManager content, GraphicsDevice graphicsDevice, Vector2 viewSize, CharacterConfig character, MissionConfig mission)
     {
         _content = content;
+        _graphicsDevice = graphicsDevice;
+        _viewSize = viewSize;
         Mission = mission;
         _blankTexture = content.Load<Texture2D>("Sprites/blank");
+        _arenaEffect = content.Load<Effect>("Effects/Arena3D");
 
-        var viewport = new Viewport(0, 0, (int)viewSize.X, (int)viewSize.Y);
-
+        Rectangle worldBounds = new Rectangle(0, 0, (int)ArenaConstants.WorldWidth, (int)ArenaConstants.WorldHeight);
         Vector2 center = new Vector2(ArenaConstants.WorldWidth / 2f, ArenaConstants.WorldHeight / 2f);
 
-        _player = new Player(content, center, character);
+        _lighting = new ArenaLighting();
+        _meshRenderer = new SceneMeshRenderer();
+        _meshRenderer.LoadContent(graphicsDevice, _arenaEffect);
+        _billboardRenderer = new BillboardRenderer();
+        _billboardRenderer.LoadContent(graphicsDevice, _arenaEffect);
+        _shadowTexture = TextureFactory.CreateCircle(graphicsDevice, 32, false);
+
+        BakedCharacterSet playerModel = BakePlayerModel(character);
+        _player = new Player(content, center, character, playerModel);
 
         _weaponSystem = new WeaponSystem(_player);
         _weaponSystem.LoadContent(graphicsDevice);
@@ -85,8 +107,13 @@ class ArenaScene
         _combatEffects = new CombatEffectsSystem();
         _combatEffects.LoadContent(graphicsDevice, content);
 
-        _camera = new Camera2D(viewport, new Rectangle(0, 0, (int)_upgrades.WorldWidth, (int)_upgrades.WorldHeight));
-        _camera.LookaheadTime = CameraConstants.LookaheadTime;
+        _camera = new ArenaCamera(worldBounds)
+        {
+            ViewSize = viewSize,
+            LookaheadTime = CameraConstants.LookaheadTime,
+            Target = _player.Position,
+        };
+        _camera.Configure(GameConfig.Render.Camera, snapToTarget: true);
 
         _enemyProjectiles = new EnemyProjectileManager();
         _enemyProjectiles.LoadContent(graphicsDevice);
@@ -101,17 +128,18 @@ class ArenaScene
         };
 
         _enemyPool = new ObjectPool<Enemy>(() => new Enemy(content), prewarmCount: 8);
-
         _enemies = new List<Enemy>();
 
         _spawnTimeline = new SpawnTimeline();
         _spawnTimeline.Configure(mission.Spawner);
 
-        _camera.Target = _player.Position;
-        _camera.Position = _player.Position - viewSize / 2f;
+        _obstacles = Obstacle.BuildList(mission.Obstacles);
+        _obstacleResolver = new ObstacleCollisionResolver();
 
         _grid = new WorldGrid((int)_upgrades.WorldWidth, (int)_upgrades.WorldHeight, ArenaConstants.PathGridCellSize);
+        ApplyObstaclesToGrid();
         _flowField = new FlowField(_grid);
+        _meshRenderer.SetWorldSize(_upgrades.WorldWidth, _upgrades.WorldHeight);
 
         _experienceSystem = new ExperienceSystem();
         _experienceSystem.LoadContent(graphicsDevice);
@@ -123,6 +151,7 @@ class ArenaScene
 
         EventBus.Subscribe<EnemyKilled>(OnEnemyKilled);
         EventBus.Subscribe<PlayerDamaged>(OnPlayerDamaged);
+        EventBus.Subscribe<PlayerDied>(OnPlayerDied);
         EventBus.Subscribe<SpawnRequest>(OnSpawnRequested);
         EventBus.Subscribe<WorldSizeChanged>(OnWorldSizeChanged);
     }
@@ -133,6 +162,7 @@ class ArenaScene
         _combatEffects?.Unload();
         EventBus.Unsubscribe<EnemyKilled>(OnEnemyKilled);
         EventBus.Unsubscribe<PlayerDamaged>(OnPlayerDamaged);
+        EventBus.Unsubscribe<PlayerDied>(OnPlayerDied);
         EventBus.Unsubscribe<SpawnRequest>(OnSpawnRequested);
         EventBus.Unsubscribe<WorldSizeChanged>(OnWorldSizeChanged);
     }
@@ -144,10 +174,19 @@ class ArenaScene
             GameConfig.Load();
             RefreshScaledEnemyConfigs();
             _player.ReloadConfig();
+            _player.ReloadModel(BakePlayerModel(_player.Character));
+            _camera.Configure(GameConfig.Render.Camera);
+            _lighting.Configure(GameConfig.Render.Lighting);
             _spawnTimeline.Configure(Mission.Spawner);
         }
 
-        _player.Update(gameTime, inputState);
+        _player.Update(gameTime, inputState, _camera);
+
+        if (!_player.IsAlive)
+        {
+            UpdateDeathCamera(gameTime);
+            return;
+        }
 
         UpdateSpawner(gameTime);
 
@@ -175,6 +214,7 @@ class ArenaScene
         }
 
         WeaponInput weaponInput = ReadWeaponInput(inputState);
+        _player.SetAimDirection(weaponInput.AimDirection);
         _itemContext.Grid = _grid;
         _itemContext.Input = new ItemInput
         {
@@ -194,12 +234,19 @@ class ArenaScene
         _experienceSystem.Update(gameTime, _player);
         _combatEffects.Update(gameTime);
 
+        Rectangle worldRect = new Rectangle(0, 0, (int)_upgrades.WorldWidth, (int)_upgrades.WorldHeight);
         ClampPlayerPosition();
         ClampEnemyPositions();
 
+        _obstacleResolver.Resolve(_player, _obstacles, worldRect);
+        foreach (Enemy enemy in _enemies)
+        {
+            if (enemy.IsAlive)
+                _obstacleResolver.Resolve(enemy, _obstacles, worldRect);
+        }
+
         float elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
-        _collisionResolver.ResolvePlayerEnemies(_player, _grid,
-            new Rectangle(0, 0, (int)_upgrades.WorldWidth, (int)_upgrades.WorldHeight), elapsed);
+        _collisionResolver.ResolvePlayerEnemies(_player, _grid, worldRect, elapsed);
 
         _camera.Target = _player.Position;
         _camera.TargetVelocity = _player.Velocity;
@@ -216,15 +263,16 @@ class ArenaScene
         if (gamePad.IsConnected)
         {
             Vector2 stick = gamePad.ThumbSticks.Right;
-            aim = new Vector2(stick.X, -stick.Y);
-            if (aim.LengthSquared() < 0.25f)
-                aim = Vector2.Zero;
+            Vector2 screenAim = new Vector2(stick.X, -stick.Y);
+            if (screenAim.LengthSquared() >= 0.25f)
+                aim = _camera.ScreenToGroundDirection(screenAim);
         }
 
         if (aim == Vector2.Zero && RubaskaGame.IsDesktop)
         {
-            Vector2 mouseWorld = Vector2.Transform(inputState.CurrentMousePosition, Matrix.Invert(_camera.Transform));
-            aim = mouseWorld - _player.Position;
+            Vector2? mouseWorld = _camera.GetGroundPoint(inputState.CurrentMousePosition);
+            if (mouseWorld.HasValue)
+                aim = mouseWorld.Value - _player.Position;
         }
 
         if (aim.LengthSquared() >= 1f)
@@ -236,6 +284,12 @@ class ArenaScene
             AttackHeld = inputState.IsAttackHeld() && !_player.Dash.IsDashing,
             ReloadPressed = inputState.IsReloadPressed(),
         };
+    }
+
+    private BakedCharacterSet BakePlayerModel(CharacterConfig character)
+    {
+        return CharacterBaker.Bake(_graphicsDevice, _content, _arenaEffect,
+            character.Model, GameConfig.Render.Camera, GameConfig.Render.Character);
     }
 
     private void EquipStartingItem(string itemType)
@@ -255,9 +309,17 @@ class ArenaScene
     private void OnWorldSizeChanged(WorldSizeChanged evt)
     {
         _grid = new WorldGrid((int)evt.Width, (int)evt.Height, ArenaConstants.PathGridCellSize);
+        ApplyObstaclesToGrid();
         _flowField = new FlowField(_grid);
         _debugOverlay.SetField(_grid, _flowField);
+        _meshRenderer.SetWorldSize(evt.Width, evt.Height);
         _camera.WorldBounds = new Rectangle(0, 0, (int)evt.Width, (int)evt.Height);
+    }
+
+    private void ApplyObstaclesToGrid()
+    {
+        foreach (Obstacle obstacle in _obstacles)
+            obstacle.ApplyToGrid(_grid, ObstacleAgentRadius);
     }
 
     private void UpdateSpawner(GameTime gameTime)
@@ -294,6 +356,28 @@ class ArenaScene
     private void OnPlayerDamaged(PlayerDamaged evt)
     {
         _camera.Shake(CameraConstants.DamageShakeIntensity);
+    }
+
+    private void OnPlayerDied(PlayerDied evt)
+    {
+        foreach (Enemy enemy in _enemies)
+            _enemyPool.Return(enemy);
+        _enemies.Clear();
+
+        _weaponSystem.Clear();
+        _enemyProjectiles.Clear();
+        _experienceSystem.Clear();
+        _combatEffects.Clear();
+
+        _camera.ClampToWorld = false;
+        _camera.ResetShake();
+    }
+
+    private void UpdateDeathCamera(GameTime gameTime)
+    {
+        _camera.Target = _player.Position;
+        _camera.TargetVelocity = Vector2.Zero;
+        _camera.Update(gameTime);
     }
 
     private void SpawnEnemy(Vector2 position, string enemyType, EnemyStatMultipliers statMultipliers = null)
@@ -352,14 +436,23 @@ class ArenaScene
 
     private Vector2 GetSpawnPosition(float ringRadius)
     {
-        float angle = (float)(_random.NextDouble() * MathHelper.TwoPi);
-        Vector2 offset = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * ringRadius;
-        Vector2 position = _player.Position + offset;
+        float baseAngle = (float)(_random.NextDouble() * MathHelper.TwoPi);
 
-        position.X = MathHelper.Clamp(position.X, 0f, _upgrades.WorldWidth);
-        position.Y = MathHelper.Clamp(position.Y, 0f, _upgrades.WorldHeight);
+        for (int attempt = 0; attempt < 8; attempt++)
+        {
+            float angle = baseAngle + attempt * 0.7f;
+            Vector2 offset = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * ringRadius;
+            Vector2 candidate = _player.Position + offset;
+            candidate.X = MathHelper.Clamp(candidate.X, 0f, _upgrades.WorldWidth);
+            candidate.Y = MathHelper.Clamp(candidate.Y, 0f, _upgrades.WorldHeight);
 
-        return position;
+            if (!_grid.IsWalkable(_grid.WorldToCell(candidate)))
+                continue;
+
+            return candidate;
+        }
+
+        return _player.Position + new Vector2(MathF.Cos(baseAngle), MathF.Sin(baseAngle)) * ringRadius * 0.5f;
     }
 
     private void ClampPlayerPosition()
@@ -383,55 +476,76 @@ class ArenaScene
 
     public void Draw(GameTime gameTime, SpriteBatch spriteBatch, Matrix globalTransform)
     {
-        spriteBatch.Begin(SpriteSortMode.Deferred, null, null, null, null, null, _camera.Transform * globalTransform);
+        Viewport previousViewport = _graphicsDevice.Viewport;
+        PresentationParameters pp = _graphicsDevice.PresentationParameters;
+        float scale = MathF.Max(0.0001f, globalTransform.M11);
+        int viewportX = (int)MathF.Round(globalTransform.M41);
+        int viewportY = (int)MathF.Round(globalTransform.M42);
+        int viewportWidth = Math.Max(1, (int)MathF.Round(_viewSize.X * scale));
+        int viewportHeight = Math.Max(1, (int)MathF.Round(_viewSize.Y * scale));
 
-        DrawWorldGrid(spriteBatch);
-        DrawWorldBorder(spriteBatch);
+        if (viewportX + viewportWidth > pp.BackBufferWidth)
+            viewportWidth = Math.Max(1, pp.BackBufferWidth - viewportX);
+        if (viewportY + viewportHeight > pp.BackBufferHeight)
+            viewportHeight = Math.Max(1, pp.BackBufferHeight - viewportY);
 
-        _weaponSystem.DrawUnder(gameTime, spriteBatch);
+        _graphicsDevice.SetRenderTarget(null);
+        _graphicsDevice.Viewport = new Viewport(viewportX, viewportY, viewportWidth, viewportHeight);
+        _graphicsDevice.Clear(ClearOptions.Target | ClearOptions.DepthBuffer, Color.Black, 1f, 0);
 
-        _player.Item?.DrawUnder(gameTime, spriteBatch, _itemCircleTexture);
+        _lighting.BeginFrame();
+        _billboardRenderer.BeginFrame();
+
+        if (!_player.IsAlive)
+        {
+            _player.Draw(gameTime, _billboardRenderer, _camera, _lighting);
+        }
+        else
+        {
+            _meshRenderer.Draw(_camera, _lighting, _obstacles);
+            DrawUnitShadows();
+
+            _weaponSystem.DrawUnder(gameTime, _billboardRenderer, _camera);
+            _player.Item?.DrawUnder(gameTime, _billboardRenderer, _camera, _itemCircleTexture);
+
+            foreach (Enemy enemy in _enemies)
+                enemy.Draw(_billboardRenderer, _camera, _lighting);
+
+            _experienceSystem.Draw(gameTime, _billboardRenderer, _camera);
+            _player.Draw(gameTime, _billboardRenderer, _camera, _lighting);
+            _enemyProjectiles.Draw(_billboardRenderer, _camera, _lighting);
+            _weaponSystem.DrawOver(gameTime, _billboardRenderer, _camera, _lighting);
+            _combatEffects.Draw(_billboardRenderer, _camera, _lighting);
+            _debugOverlay.DrawWorld(_billboardRenderer, _camera, _blankTexture);
+        }
+
+        _billboardRenderer.Flush(_camera, _lighting);
+
+        _graphicsDevice.Viewport = previousViewport;
+        _debugOverlay.DrawScreen(spriteBatch, globalTransform);
+    }
+
+    private void DrawUnitShadows()
+    {
+        float opacity = _lighting.ShadowOpacity;
+
+        if (_player.IsAlive)
+        {
+            rendererShadow(_player.Position, 38f, 22f, opacity);
+        }
 
         foreach (Enemy enemy in _enemies)
-            enemy.Draw(gameTime, spriteBatch);
+        {
+            float height = -enemy.VisualYOffset;
+            float fade = MathHelper.Clamp(1f - height / 140f, 0.2f, 1f);
+            float width = enemy.BoundingRectangle.Width * 1.25f;
+            rendererShadow(enemy.Position, width, width * 0.55f, opacity * fade);
+        }
 
-        _experienceSystem.Draw(gameTime, spriteBatch);
-
-        _player.Draw(gameTime, spriteBatch);
-
-        _enemyProjectiles.Draw(spriteBatch);
-
-        _weaponSystem.DrawOver(gameTime, spriteBatch);
-
-        _combatEffects.Draw(spriteBatch);
-
-        _debugOverlay.ViewPosition = _camera.Position;
-        _debugOverlay.Draw(spriteBatch);
-
-        spriteBatch.End();
-    }
-
-    private void DrawWorldGrid(SpriteBatch spriteBatch)
-    {
-        int worldWidth = (int)_upgrades.WorldWidth;
-        int worldHeight = (int)_upgrades.WorldHeight;
-
-        for (int x = 0; x <= worldWidth; x += ArenaConstants.GridCellSize)
-            spriteBatch.Draw(_blankTexture, new Rectangle(x, 0, 1, worldHeight), ArenaConstants.GridColor);
-
-        for (int y = 0; y <= worldHeight; y += ArenaConstants.GridCellSize)
-            spriteBatch.Draw(_blankTexture, new Rectangle(0, y, worldWidth, 1), ArenaConstants.GridColor);
-    }
-
-    private void DrawWorldBorder(SpriteBatch spriteBatch)
-    {
-        int thickness = ArenaConstants.BorderThickness;
-        int worldWidth = (int)_upgrades.WorldWidth;
-        int worldHeight = (int)_upgrades.WorldHeight;
-
-        spriteBatch.Draw(_blankTexture, new Rectangle(0, 0, worldWidth, thickness), ArenaConstants.BorderColor);
-        spriteBatch.Draw(_blankTexture, new Rectangle(0, worldHeight - thickness, worldWidth, thickness), ArenaConstants.BorderColor);
-        spriteBatch.Draw(_blankTexture, new Rectangle(0, 0, thickness, worldHeight), ArenaConstants.BorderColor);
-        spriteBatch.Draw(_blankTexture, new Rectangle(worldWidth - thickness, 0, thickness, worldHeight), ArenaConstants.BorderColor);
+        void rendererShadow(Vector2 position, float width, float depth, float alpha)
+        {
+            _billboardRenderer.DrawGroundDecal(_shadowTexture, null, position, 0.35f,
+                width, depth, 0f, Color.Black * alpha);
+        }
     }
 }

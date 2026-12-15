@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Rubaska.Core.Config;
+using Rubaska.Core.Rendering;
 
 namespace Rubaska.Core.Weapons;
 
@@ -50,18 +51,17 @@ class AuraWeapon : Weapon
         }
     }
 
-    public override void DrawUnder(GameTime gameTime, SpriteBatch spriteBatch, Texture2D circleTexture, Texture2D ringTexture)
+    public override void DrawUnder(GameTime gameTime, BillboardRenderer renderer, ArenaCamera camera, Texture2D circleTexture, Texture2D ringTexture)
     {
         if (lastRadius <= 0f)
             return;
 
         float pulse = MathHelper.Clamp(1f - tickFlash / TickPulseTime, 0f, 1f);
-        float scale = lastRadius * 2f / circleTexture.Width;
-        Vector2 origin = new Vector2(circleTexture.Width / 2f);
+        float diameter = lastRadius * 2f;
 
-        spriteBatch.Draw(circleTexture, lastCenter, null, config.TintColor * (0.12f + 0.1f * pulse),
-            0f, origin, scale, SpriteEffects.None, 0f);
-        spriteBatch.Draw(ringTexture, lastCenter, null, config.TintColor * (0.4f + 0.35f * pulse),
-            0f, origin, scale, SpriteEffects.None, 0f);
+        renderer.DrawGroundDecal(circleTexture, null, lastCenter, 0.8f, diameter, diameter,
+            0f, config.TintColor * (0.12f + 0.1f * pulse), additive: true);
+        renderer.DrawGroundDecal(ringTexture, null, lastCenter, 1.0f, diameter, diameter,
+            0f, config.TintColor * (0.4f + 0.35f * pulse), additive: true);
     }
 }

@@ -8,6 +8,7 @@ using Rubaska.Core.Config;
 using Rubaska.Core.Effects;
 using Rubaska.Core.Enemies;
 using Rubaska.Core.Physics;
+using Rubaska.Core.Rendering;
 using Rubaska.Core.StatusEffects;
 
 namespace Rubaska.Core;
@@ -150,6 +151,8 @@ class Enemy : ICollisionBody
         if (hitEffectCooldownRemaining > 0f)
             hitEffectCooldownRemaining -= context.Elapsed;
 
+        sprite.Advance(context.Elapsed);
+
         if (!IsAlive)
             return;
 
@@ -268,7 +271,7 @@ class Enemy : ICollisionBody
         sprite.PlayAnimation(idleAnimation);
     }
 
-    public void Draw(GameTime gameTime, SpriteBatch spriteBatch)
+    public void Draw(BillboardRenderer renderer, ArenaCamera camera, ArenaLighting lighting)
     {
         if (!isAlive && hideBodyOnDeath)
             return;
@@ -279,11 +282,13 @@ class Enemy : ICollisionBody
             flip = SpriteEffects.None;
 
         Color color = hitFlashTime > 0 ? Color.Red : Color.White;
-        Vector2 drawPosition = Position + new Vector2(0f, VisualYOffset);
+        float height = -VisualYOffset;
+        float frameSize = sprite.Animation.FrameHeight;
 
-        sprite.Draw(gameTime, spriteBatch, drawPosition, flip, color);
+        renderer.DrawUnit(camera, sprite.Animation.Texture, sprite.CurrentSourceRect, Position,
+            height, frameSize, frameSize, color, flip == SpriteEffects.FlipHorizontally);
 
         if (isAlive)
-            statusEffects.DrawOverlay(sprite, spriteBatch, drawPosition, flip);
+            statusEffects.DrawOverlay(renderer, camera, sprite, Position, height, flip == SpriteEffects.FlipHorizontally);
     }
 }

@@ -2,6 +2,7 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Rubaska.Core.Config;
+using Rubaska.Core.Rendering;
 
 namespace Rubaska.Core;
 
@@ -50,13 +51,17 @@ class ExperienceOrb
         return false;
     }
 
-    public void Draw(GameTime gameTime, SpriteBatch spriteBatch, Texture2D texture)
+    public void Draw(GameTime gameTime, BillboardRenderer renderer, ArenaCamera camera, Texture2D texture)
     {
-        float pulse = 1f + 0.12f * MathF.Sin((float)gameTime.TotalGameTime.TotalSeconds * 5f
+        float wave = MathF.Sin((float)gameTime.TotalGameTime.TotalSeconds * 5f
             + Position.X * 0.05f + Position.Y * 0.07f);
-        Vector2 origin = new Vector2(texture.Width, texture.Height) / 2f;
+        float pulse = 1f + 0.12f * wave;
+        float height = 12f + wave * 3f;
+        Vector2 origin = new Vector2(0.5f);
 
-        spriteBatch.Draw(texture, Position, null, GlowColor * pulse, 0f, origin, GlowScale * pulse, SpriteEffects.None, 0f);
-        spriteBatch.Draw(texture, Position, null, CoreColor, 0f, origin, CoreScale * pulse, SpriteEffects.None, 0f);
+        renderer.DrawSprite(camera, texture, null, Position, height,
+            texture.Width * GlowScale * pulse, texture.Height * GlowScale * pulse, origin, 0f, GlowColor * pulse, additive: true);
+        renderer.DrawSprite(camera, texture, null, Position, height,
+            texture.Width * CoreScale * pulse, texture.Height * CoreScale * pulse, origin, 0f, CoreColor, additive: true);
     }
 }

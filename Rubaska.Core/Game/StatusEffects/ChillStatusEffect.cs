@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Rubaska.Core.Config;
 using Rubaska.Core.Enemies;
 using Rubaska.Core.Effects;
+using Rubaska.Core.Rendering;
 
 namespace Rubaska.Core.StatusEffects;
 
@@ -81,14 +82,17 @@ class ChillStatusEffect : IEnemyStatusEffect
             stacks = 0;
     }
 
-    public void DrawOverlay(AnimationPlayer sprite, SpriteBatch spriteBatch, Vector2 position, SpriteEffects flip)
+    public void DrawOverlay(BillboardRenderer renderer, ArenaCamera camera, AnimationPlayer sprite,
+        Vector2 groundPosition, float height, bool flipX)
     {
-        if (!IsActive || config == null)
+        if (!IsActive || config == null || sprite.Animation == null)
             return;
 
         float stackRatio = IsStunned ? 1f : stacks / (float)modifiers.GetIceMaxStacks(config);
         float alpha = config.OverlayAlpha * (0.45f + 0.55f * stackRatio);
         Color tint = ConfigColor.Parse(config.Tint, Color.Cyan) * alpha;
-        sprite.DrawCurrentFrame(spriteBatch, position, flip, tint);
+        float frameSize = sprite.Animation.FrameHeight;
+        renderer.DrawSprite(camera, sprite.Animation.Texture, sprite.CurrentSourceRect, groundPosition,
+            height, frameSize, frameSize, new Vector2(0.5f, 1f), 0f, tint);
     }
 }

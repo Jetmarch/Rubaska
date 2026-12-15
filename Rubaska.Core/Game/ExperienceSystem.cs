@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Rubaska.Core.Rendering;
 
 namespace Rubaska.Core;
 
@@ -46,10 +47,17 @@ class ExperienceSystem
         }
     }
 
-    public void Draw(GameTime gameTime, SpriteBatch spriteBatch)
+    public void Clear()
     {
         foreach (ExperienceOrb orb in orbs)
-            orb.Draw(gameTime, spriteBatch, orbTexture);
+            orbPool.Return(orb);
+        orbs.Clear();
+    }
+
+    public void Draw(GameTime gameTime, BillboardRenderer renderer, ArenaCamera camera)
+    {
+        foreach (ExperienceOrb orb in orbs)
+            orb.Draw(gameTime, renderer, camera, orbTexture);
     }
 
     private static Texture2D CreateOrbTexture(GraphicsDevice graphicsDevice)
