@@ -32,6 +32,9 @@ class SpawnPhaseConfig
 
     /// <summary>Spawn ring radius in pixels around the player; null uses the arena default.</summary>
     public float? RingRadius { get; set; }
+
+    /// <summary>Optional per-stat multipliers applied on top of the enemy type's base config.</summary>
+    public EnemyStatMultipliers StatMultipliers { get; set; }
 }
 
 /// <summary>One-shot spawn of <see cref="Count"/> enemies at a fixed mission time.</summary>
@@ -46,4 +49,7 @@ class SpawnEventConfig
 
     /// <summary>Spawn ring radius in pixels around the player; null uses the arena default.</summary>
     public float? RingRadius { get; set; }
+
+    /// <summary>Optional per-stat multipliers applied on top of the enemy type's base config.</summary>
+    public EnemyStatMultipliers StatMultipliers { get; set; }
 }

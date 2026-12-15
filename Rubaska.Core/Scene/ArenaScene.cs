@@ -45,6 +45,8 @@ class ArenaScene
     private readonly Random _random = new Random();
     private float _spawnTimer;
     private SpawnTimeline _spawnTimeline;
+    private readonly Dictionary<(string EnemyType, EnemyStatMultipliers Multipliers), EnemyConfig> _scaledEnemyConfigs =
+        new Dictionary<(string EnemyType, EnemyStatMultipliers Multipliers), EnemyConfig>();
 
     public Player Player => _player;
     public UpgradeManager Upgrades => _upgrades;
@@ -140,6 +142,7 @@ class ArenaScene
         if (inputState.IsNewKeyPress(Keys.R, null, out _))
         {
             GameConfig.Load();
+            RefreshScaledEnemyConfigs();
             _player.ReloadConfig();
             _spawnTimeline.Configure(Mission.Spawner);
         }
@@ -280,7 +283,7 @@ class ArenaScene
         float ringRadius = request.RingRadius ?? ArenaConstants.EnemySpawnRingRadius;
 
         for (int i = 0; i < request.Count && _enemies.Count < ArenaConstants.MaxEnemies; i++)
-            SpawnEnemy(GetSpawnPosition(ringRadius), request.EnemyType);
+            SpawnEnemy(GetSpawnPosition(ringRadius), request.EnemyType, request.StatMultipliers);
     }
 
     private void OnEnemyKilled(EnemyKilled evt)
@@ -293,11 +296,38 @@ class ArenaScene
         _camera.Shake(CameraConstants.DamageShakeIntensity);
     }
 
-    private void SpawnEnemy(Vector2 position, string enemyType)
+    private void SpawnEnemy(Vector2 position, string enemyType, EnemyStatMultipliers statMultipliers = null)
     {
         Enemy enemy = _enemyPool.Get();
-        enemy.Reset(position, GameConfig.GetEnemy(enemyType), _enemyContext);
+        enemy.Reset(position, ResolveEnemyConfig(enemyType, statMultipliers), _enemyContext);
         _enemies.Add(enemy);
+    }
+
+    private EnemyConfig ResolveEnemyConfig(string enemyType, EnemyStatMultipliers statMultipliers)
+    {
+        EnemyConfig baseConfig = GameConfig.GetEnemy(enemyType);
+        if (statMultipliers == null || statMultipliers.IsIdentity)
+            return baseConfig;
+
+        var key = (enemyType ?? GameConfig.DefaultEnemyType, statMultipliers);
+        if (!_scaledEnemyConfigs.TryGetValue(key, out EnemyConfig scaled))
+        {
+            scaled = new EnemyConfig();
+            _scaledEnemyConfigs.Add(key, scaled);
+        }
+
+        scaled.CopyFrom(baseConfig);
+        statMultipliers.ApplyTo(scaled);
+        return scaled;
+    }
+
+    private void RefreshScaledEnemyConfigs()
+    {
+        foreach (KeyValuePair<(string EnemyType, EnemyStatMultipliers Multipliers), EnemyConfig> pair in _scaledEnemyConfigs)
+        {
+            pair.Value.CopyFrom(GameConfig.GetEnemy(pair.Key.EnemyType));
+            pair.Key.Multipliers.ApplyTo(pair.Value);
+        }
     }
 
     private string PickEnemyType()

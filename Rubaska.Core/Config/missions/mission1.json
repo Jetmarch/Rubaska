@@ -6,18 +6,23 @@
   // enemies every "interval" seconds between "from" and "to"; events fire once
   // at "time". Enemies appear on a ring around the player; "ringRadius" is
   // optional (default 900). Unknown enemy types fall back to the default enemy.
+  // Optional "statMultipliers" on any phase or event multiplies base EnemyConfig
+  // stats (maxHealth, speed, turnSpeedDegrees, attackConeHalfAngleDegrees,
+  // contactDamage, damageInterval, separationRadius, separationSpeed, mass,
+  // hitFlashTime, xpReward); omitted stats default to 1. Multipliers stack
+  // multiplicatively with the player's enemySpeed/enemyDamage upgrades.
   // Without a "spawner" section the arena uses the legacy constant-based spawner.
   "spawner": {
     "phases": [
       { "enemyType": "monsterA", "from": 0, "to": 150, "interval": 1.0, "batchSize": 6 },
       { "enemyType": "monsterB", "from": 90, "to": 420, "interval": 1.5, "batchSize": 4 },
-      { "enemyType": "monsterA", "from": 240, "to": 480, "interval": 1.0, "batchSize": 10 },
+      { "enemyType": "monsterA", "from": 240, "to": 480, "interval": 1.0, "batchSize": 10, "statMultipliers": { "maxHealth": 2 } },
       { "enemyType": "monsterC", "from": 360, "to": 600, "interval": 2.0, "batchSize": 4 },
       { "enemyType": "monsterD", "from": 480, "to": 600, "interval": 2.5, "batchSize": 4 }
     ],
     "events": [
       { "time": 200, "enemyType": "monsterD", "count": 4 },
-      { "time": 450, "enemyType": "monsterD", "count": 12 }
+      { "time": 450, "enemyType": "monsterD", "count": 12, "statMultipliers": { "maxHealth": 1.5, "contactDamage": 1.5 } }
     ]
   }
 }

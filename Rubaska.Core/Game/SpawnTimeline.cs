@@ -13,12 +13,14 @@ class SpawnRequest
     public string EnemyType { get; }
     public int Count { get; }
     public float? RingRadius { get; }
+    public EnemyStatMultipliers StatMultipliers { get; }
 
-    public SpawnRequest(string enemyType, int count, float? ringRadius)
+    public SpawnRequest(string enemyType, int count, float? ringRadius, EnemyStatMultipliers statMultipliers = null)
     {
         EnemyType = enemyType;
         Count = count;
         RingRadius = ringRadius;
+        StatMultipliers = statMultipliers;
     }
 }
 
@@ -123,7 +125,7 @@ class SpawnTimeline
             phase.NextFire = MathF.Max(phase.NextFire + phase.Config.Interval, ElapsedTime);
             _phases[i] = phase;
 
-            EventBus.Raise(new SpawnRequest(phase.Config.EnemyType, phase.Config.BatchSize, phase.Config.RingRadius));
+            EventBus.Raise(new SpawnRequest(phase.Config.EnemyType, phase.Config.BatchSize, phase.Config.RingRadius, phase.Config.StatMultipliers));
         }
 
         while (_nextEventIndex < _events.Count && _events[_nextEventIndex].Time <= ElapsedTime)
@@ -131,7 +133,7 @@ class SpawnTimeline
             SpawnEventConfig spawnEvent = _events[_nextEventIndex];
             _nextEventIndex++;
 
-            EventBus.Raise(new SpawnRequest(spawnEvent.EnemyType, spawnEvent.Count, spawnEvent.RingRadius));
+            EventBus.Raise(new SpawnRequest(spawnEvent.EnemyType, spawnEvent.Count, spawnEvent.RingRadius, spawnEvent.StatMultipliers));
         }
     }
 }
