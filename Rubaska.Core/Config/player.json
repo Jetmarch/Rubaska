@@ -17,5 +17,11 @@
   "collision": {
     // Upper cap on the mass ratio scaling the push force.
     "maxPushRatio": 3.0
+  },
+  // Brief arena-wide time slowdown when the player takes non-lethal damage.
+  // "duration" is in real seconds; "slowdownFraction" is 0..1 (0.7 = 70% slower, i.e. 0.3x speed).
+  "damageTimeSlowdown": {
+    "duration": 0.25,
+    "slowdownFraction": 0.7
   }
 }

@@ -89,3 +89,19 @@ class WorldSizeChanged
         Height = height;
     }
 }
+
+/// <summary>Requests a temporary slowdown of the whole arena simulation; restarts any active slowdown timer.</summary>
+class TimeSlowdownRequested
+{
+    /// <summary>Duration in real (unscaled) seconds.</summary>
+    public float Duration { get; }
+
+    /// <summary>Slowdown fraction in [0, 1]: 0 = normal speed, 0.7 = 70% slower (0.3x speed), 1 = frozen.</summary>
+    public float SlowdownFraction { get; }
+
+    public TimeSlowdownRequested(float duration, float slowdownFraction)
+    {
+        Duration = duration;
+        SlowdownFraction = slowdownFraction;
+    }
+}

@@ -8,6 +8,7 @@ class PlayerConfig
     public float Mass { get; set; } = 10f;
     public DashConfig Dash { get; set; } = new DashConfig();
     public CollisionConfig Collision { get; set; } = new CollisionConfig();
+    public TimeSlowdownConfig DamageTimeSlowdown { get; set; } = new TimeSlowdownConfig();
 
     public void CopyFrom(PlayerConfig other)
     {
@@ -17,5 +18,6 @@ class PlayerConfig
         Mass = other.Mass;
         Dash.CopyFrom(other.Dash);
         Collision.CopyFrom(other.Collision);
+        DamageTimeSlowdown.CopyFrom(other.DamageTimeSlowdown);
     }
 }

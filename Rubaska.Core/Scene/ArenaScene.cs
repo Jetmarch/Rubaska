@@ -54,6 +54,8 @@ class ArenaScene
     private CombatEffectsSystem _combatEffects;
     private IAudioService _audio;
     private GameAudioSystem _audioSystem;
+    private readonly TimeSlowdownSystem _timeSlowdown = new TimeSlowdownSystem();
+    private GameTime _simulationTime;
 
 	// TODO: Create EnemyManager. It will hold active enemies and enemies object pool
     private ObjectPool<Enemy> _enemyPool;
@@ -114,6 +116,9 @@ class ArenaScene
         _audioSystem = new GameAudioSystem(_audio);
         _audioSystem.LoadContent();
 
+        _timeSlowdown.LoadContent();
+        _simulationTime = new GameTime();
+
         _camera = new ArenaCamera(worldBounds)
         {
             ViewSize = viewSize,
@@ -169,6 +174,7 @@ class ArenaScene
     {
         _combatEffects?.Unload();
         _audioSystem?.Unload();
+        _timeSlowdown.Unload();
         _audio?.StopAllSynth();
         EventBus.Unsubscribe<EnemyKilled>(OnEnemyKilled);
         EventBus.Unsubscribe<PlayerDamaged>(OnPlayerDamaged);
@@ -191,7 +197,10 @@ class ArenaScene
             _spawnTimeline.Configure(Mission.Spawner);
         }
 
-        _player.Update(gameTime, inputState, _camera);
+        GameTime simulationTime = _player.IsAlive ? _timeSlowdown.Update(gameTime) : gameTime;
+        _simulationTime = simulationTime;
+
+        _player.Update(simulationTime, inputState, _camera);
 
         if (!_player.IsAlive)
         {
@@ -199,13 +208,13 @@ class ArenaScene
             return;
         }
 
-        UpdateSpawner(gameTime);
+        UpdateSpawner(simulationTime);
 
 	// TODO: Decrease update frequency
         _grid.Rebuild(_enemies);
         _flowField.Update(_player.Position);
 
-        _enemyContext.Elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
+        _enemyContext.Elapsed = (float)simulationTime.ElapsedGameTime.TotalSeconds;
 
         foreach (Enemy enemy in _enemies)
         {
@@ -233,17 +242,17 @@ class ArenaScene
             UseItemHeld = inputState.IsUseItemHeld() && !_player.Dash.IsDashing,
             AttackPressed = inputState.IsAttackPressed() && !_player.Dash.IsDashing,
         };
-        _player.Item?.Update(gameTime, _itemContext);
+        _player.Item?.Update(simulationTime, _itemContext);
 
         if (_player.Item != null && _player.Item.SuppressesWeaponAttack)
             weaponInput.AttackHeld = false;
 
-        _weaponSystem.Update(gameTime, weaponInput, _enemies, _grid);
+        _weaponSystem.Update(simulationTime, weaponInput, _enemies, _grid);
 
-        _enemyProjectiles.Update(gameTime, _player, _upgrades, _audio);
+        _enemyProjectiles.Update(simulationTime, _player, _upgrades, _audio);
 
-        _experienceSystem.Update(gameTime, _player);
-        _combatEffects.Update(gameTime);
+        _experienceSystem.Update(simulationTime, _player);
+        _combatEffects.Update(simulationTime);
 
         Rectangle worldRect = new Rectangle(0, 0, (int)_upgrades.WorldWidth, (int)_upgrades.WorldHeight);
         ClampPlayerPosition();
@@ -256,12 +265,12 @@ class ArenaScene
                 _obstacleResolver.Resolve(enemy, _obstacles, worldRect);
         }
 
-        float elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
+        float elapsed = (float)simulationTime.ElapsedGameTime.TotalSeconds;
         _collisionResolver.ResolvePlayerEnemies(_player, _grid, worldRect, elapsed);
 
         _camera.Target = _player.Position;
         _camera.TargetVelocity = _player.Velocity;
-        _camera.Update(gameTime);
+        _camera.Update(simulationTime);
 
         _debugOverlay.Update(inputState);
     }
@@ -367,10 +376,18 @@ class ArenaScene
     private void OnPlayerDamaged(PlayerDamaged evt)
     {
         _camera.Shake(CameraConstants.DamageShakeIntensity);
+
+        if (!_player.IsAlive)
+            return;
+
+        TimeSlowdownConfig slowDown = GameConfig.Player.DamageTimeSlowdown;
+        EventBus.Raise(new TimeSlowdownRequested(slowDown.Duration, slowDown.SlowdownFraction));
     }
 
     private void OnPlayerDied(PlayerDied evt)
     {
+        _timeSlowdown.Reset();
+
         foreach (Enemy enemy in _enemies)
             _enemyPool.Return(enemy);
         _enemies.Clear();
@@ -509,23 +526,23 @@ class ArenaScene
 
         if (!_player.IsAlive)
         {
-            _player.Draw(gameTime, _billboardRenderer, _camera, _lighting);
+            _player.Draw(_simulationTime, _billboardRenderer, _camera, _lighting);
         }
         else
         {
             _meshRenderer.Draw(_camera, _lighting, _obstacles);
             DrawUnitShadows();
 
-            _weaponSystem.DrawUnder(gameTime, _billboardRenderer, _camera);
-            _player.Item?.DrawUnder(gameTime, _billboardRenderer, _camera, _itemCircleTexture);
+            _weaponSystem.DrawUnder(_simulationTime, _billboardRenderer, _camera);
+            _player.Item?.DrawUnder(_simulationTime, _billboardRenderer, _camera, _itemCircleTexture);
 
             foreach (Enemy enemy in _enemies)
                 enemy.Draw(_billboardRenderer, _camera, _lighting);
 
-            _experienceSystem.Draw(gameTime, _billboardRenderer, _camera);
-            _player.Draw(gameTime, _billboardRenderer, _camera, _lighting);
+            _experienceSystem.Draw(_simulationTime, _billboardRenderer, _camera);
+            _player.Draw(_simulationTime, _billboardRenderer, _camera, _lighting);
             _enemyProjectiles.Draw(_billboardRenderer, _camera, _lighting);
-            _weaponSystem.DrawOver(gameTime, _billboardRenderer, _camera, _lighting);
+            _weaponSystem.DrawOver(_simulationTime, _billboardRenderer, _camera, _lighting);
             _combatEffects.Draw(_billboardRenderer, _camera, _lighting);
             _debugOverlay.DrawWorld(_billboardRenderer, _camera, _blankTexture);
         }
