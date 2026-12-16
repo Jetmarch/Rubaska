@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
+using Rubaska.Core.Audio;
 
 namespace Rubaska.Core.Enemies;
 
@@ -12,6 +13,7 @@ namespace Rubaska.Core.Enemies;
 class EnemyContext
 {
     public Enemy Enemy { get; set; }
+    public IAudioService Audio { get; set; }
     public Player Player { get; set; }
     public Vector2 PathDirection { get; set; }
     public IReadOnlyList<Enemy> Neighbors { get; set; }

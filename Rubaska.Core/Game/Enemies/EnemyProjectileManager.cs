@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Rubaska.Core.Audio;
 using Rubaska.Core.Rendering;
 
 namespace Rubaska.Core.Enemies;
@@ -28,7 +29,7 @@ class EnemyProjectileManager
         projectiles.Add(projectile);
     }
 
-    public void Update(GameTime gameTime, Player player, UpgradeManager upgrades)
+    public void Update(GameTime gameTime, Player player, UpgradeManager upgrades, IAudioService audio = null)
     {
         foreach (EnemyProjectile projectile in projectiles)
         {
@@ -37,7 +38,7 @@ class EnemyProjectileManager
                 continue;
 
             if (player.IsAlive)
-                projectile.TryHit(player, upgrades.EnemyDamageMultiplier);
+                projectile.TryHit(player, upgrades.EnemyDamageMultiplier, audio);
         }
 
         for (int i = projectiles.Count - 1; i >= 0; i--)

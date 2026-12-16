@@ -1,5 +1,6 @@
 using System;
 using Rubaska.Core;
+using Rubaska.Core.Audio;
 using Rubaska.Core.Inputs;
 using Rubaska.Core.Localization;
 using Microsoft.Xna.Framework;
@@ -111,6 +112,8 @@ class MessageBoxScreen : GameScreen
             || (RubaskaGame.IsMobile
             && inputState.IsUIClicked(new Rectangle((int)yesButtonPosition.X, (int)yesButtonPosition.Y, (int)yesTextSize.X, (int)yesTextSize.Y))))
         {
+            ScreenManager.Game.Services.GetService<IAudioService>()?.PlayCue("uiSelect");
+
             // Raise the accepted event, then exit the message box.
             Accepted?.Invoke(this, new PlayerIndexEventArgs(playerIndex));
 
@@ -120,6 +123,8 @@ class MessageBoxScreen : GameScreen
             || (RubaskaGame.IsMobile
             && inputState.IsUIClicked(new Rectangle((int)noButtonPosition.X, (int)noButtonPosition.Y, (int)noTextSize.X, (int)noTextSize.Y))))
         {
+            ScreenManager.Game.Services.GetService<IAudioService>()?.PlayCue("uiBack");
+
             // Raise the cancelled event, then exit the message box.
             Cancelled?.Invoke(this, new PlayerIndexEventArgs(playerIndex));
 

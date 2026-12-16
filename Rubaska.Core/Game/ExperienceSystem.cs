@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Rubaska.Core.Audio;
 using Rubaska.Core.Rendering;
 
 namespace Rubaska.Core;
@@ -17,6 +19,9 @@ class ExperienceSystem
     private readonly List<ExperienceOrb> orbs = new List<ExperienceOrb>();
     private ObjectPool<ExperienceOrb> orbPool;
     private Texture2D orbTexture;
+    private float pickupSoundCooldown;
+
+    public IAudioService Audio { get; set; }
 
     public void LoadContent(GraphicsDevice graphicsDevice)
     {
@@ -36,12 +41,21 @@ class ExperienceSystem
         if (!player.IsAlive)
             return;
 
+        float elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
+        if (pickupSoundCooldown > 0f)
+            pickupSoundCooldown = Math.Max(0f, pickupSoundCooldown - elapsed);
+
         for (int i = orbs.Count - 1; i >= 0; i--)
         {
             if (!orbs[i].Update(gameTime, player))
                 continue;
 
             player.AddExperience(orbs[i].Value);
+            if (pickupSoundCooldown <= 0f)
+            {
+                pickupSoundCooldown = 0.05f;
+                Audio?.PlayCue("orbPickup", gain: 0.6f, pitch: (float)(Random.Shared.NextDouble() * 0.24 - 0.12));
+            }
             orbPool.Return(orbs[i]);
             orbs.RemoveAt(i);
         }

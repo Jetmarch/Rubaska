@@ -23,6 +23,9 @@ class ItemConfig
 
     public string Tint { get; set; } = "#FFFFFF";
 
+    /// <summary>Audio sound key; falls back to Behavior when omitted.</summary>
+    public string Sound { get; set; }
+
     // Shield behavior: cone in front of the player that blocks incoming damage
     public float Radius { get; set; } = 120f;
     public float ConeAngleDegrees { get; set; } = 100f;
@@ -72,6 +75,7 @@ class ItemConfig
         Behavior = other.Behavior;
         Active = other.Active;
         Tint = other.Tint;
+        Sound = other.Sound;
         cachedTint = null;
         Radius = other.Radius;
         ConeAngleDegrees = other.ConeAngleDegrees;

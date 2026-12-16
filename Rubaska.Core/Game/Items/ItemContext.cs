@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using Rubaska.Core.Audio;
 
 namespace Rubaska.Core.Items;
 
@@ -18,6 +19,7 @@ struct ItemInput
 class ItemContext
 {
     public Player Player { get; set; }
+    public IAudioService Audio { get; set; }
     public ItemInput Input { get; set; }
     public WorldGrid Grid { get; set; }
 }

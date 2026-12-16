@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using Rubaska.Core.Audio;
 using Rubaska.Core.Config;
 using Rubaska.Core.Debugging;
 using Rubaska.Core.Effects;
@@ -51,6 +52,8 @@ class ArenaScene
     private ItemContext _itemContext;
     private Texture2D _itemCircleTexture;
     private CombatEffectsSystem _combatEffects;
+    private IAudioService _audio;
+    private GameAudioSystem _audioSystem;
 
 	// TODO: Create EnemyManager. It will hold active enemies and enemies object pool
     private ObjectPool<Enemy> _enemyPool;
@@ -71,6 +74,7 @@ class ArenaScene
         _content = content;
         _graphicsDevice = graphicsDevice;
         _viewSize = viewSize;
+        _audio = content.ServiceProvider.GetService(typeof(IAudioService)) as IAudioService;
         Mission = mission;
         _blankTexture = content.Load<Texture2D>("Sprites/blank");
         _arenaEffect = content.Load<Effect>("Effects/Arena3D");
@@ -86,16 +90,16 @@ class ArenaScene
         _shadowTexture = TextureFactory.CreateCircle(graphicsDevice, 32, false);
 
         BakedCharacterSet playerModel = BakePlayerModel(character);
-        _player = new Player(content, center, character, playerModel);
+        _player = new Player(content, center, character, playerModel, _audio);
 
-        _weaponSystem = new WeaponSystem(_player);
+        _weaponSystem = new WeaponSystem(_player, _audio);
         _weaponSystem.LoadContent(graphicsDevice);
         if (!string.IsNullOrEmpty(character.StartingPassiveWeapon))
             _weaponSystem.AddWeapon(character.StartingPassiveWeapon);
         if (!string.IsNullOrEmpty(character.StartingActiveWeapon))
             _weaponSystem.AddWeapon(character.StartingActiveWeapon);
 
-        _itemContext = new ItemContext { Player = _player };
+        _itemContext = new ItemContext { Player = _player, Audio = _audio };
         _itemCircleTexture = TextureFactory.CreateCircle(graphicsDevice, 64, false);
         if (!string.IsNullOrEmpty(character.StartingItem))
             EquipStartingItem(character.StartingItem);
@@ -106,6 +110,9 @@ class ArenaScene
 
         _combatEffects = new CombatEffectsSystem();
         _combatEffects.LoadContent(graphicsDevice, content);
+
+        _audioSystem = new GameAudioSystem(_audio);
+        _audioSystem.LoadContent();
 
         _camera = new ArenaCamera(worldBounds)
         {
@@ -125,6 +132,7 @@ class ArenaScene
             Projectiles = _enemyProjectiles,
             Random = _random,
             Neighbors = _neighborBuffer,
+            Audio = _audio,
         };
 
         _enemyPool = new ObjectPool<Enemy>(() => new Enemy(content), prewarmCount: 8);
@@ -141,7 +149,7 @@ class ArenaScene
         _flowField = new FlowField(_grid);
         _meshRenderer.SetWorldSize(_upgrades.WorldWidth, _upgrades.WorldHeight);
 
-        _experienceSystem = new ExperienceSystem();
+        _experienceSystem = new ExperienceSystem { Audio = _audio };
         _experienceSystem.LoadContent(graphicsDevice);
 
         _collisionResolver = new BodyCollisionResolver(GameConfig.Player.Collision);
@@ -160,6 +168,8 @@ class ArenaScene
     public void Unload()
     {
         _combatEffects?.Unload();
+        _audioSystem?.Unload();
+        _audio?.StopAllSynth();
         EventBus.Unsubscribe<EnemyKilled>(OnEnemyKilled);
         EventBus.Unsubscribe<PlayerDamaged>(OnPlayerDamaged);
         EventBus.Unsubscribe<PlayerDied>(OnPlayerDied);
@@ -172,6 +182,7 @@ class ArenaScene
         if (inputState.IsNewKeyPress(Keys.R, null, out _))
         {
             GameConfig.Load();
+            _audio?.Reload();
             RefreshScaledEnemyConfigs();
             _player.ReloadConfig();
             _player.ReloadModel(BakePlayerModel(_player.Character));
@@ -229,7 +240,7 @@ class ArenaScene
 
         _weaponSystem.Update(gameTime, weaponInput, _enemies, _grid);
 
-        _enemyProjectiles.Update(gameTime, _player, _upgrades);
+        _enemyProjectiles.Update(gameTime, _player, _upgrades, _audio);
 
         _experienceSystem.Update(gameTime, _player);
         _combatEffects.Update(gameTime);

@@ -1,5 +1,6 @@
 using System;
 using Microsoft.Xna.Framework;
+using Rubaska.Core.Audio;
 using Rubaska.Core.Config;
 
 namespace Rubaska.Core.Weapons;
@@ -22,6 +23,8 @@ class ProjectileWeapon : Weapon
         Vector2 direction = PickDirection(context);
         if (direction == Vector2.Zero)
             return;
+
+        context.Audio?.PlayCue(SoundKey, pitch: (float)(context.Random.NextDouble() * 0.1 - 0.05));
 
         PlayerStats stats = context.Player.Stats;
         float damage = config.Damage * stats.DamageMultiplier * Stats.DamageMultiplier;

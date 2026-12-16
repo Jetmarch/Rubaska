@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Rubaska.Core.Audio;
 using Rubaska.Core.Config;
 using Rubaska.Core.Rendering;
 
@@ -37,6 +38,7 @@ class MinigunWeapon : SpinUpWeapon
 
     private Player player;
     private Vector2 aimDirection = Vector2.UnitX;
+    private ISynthVoice loopVoice;
 
     public MinigunWeapon(string type, WeaponConfig config) : base(type, config)
     {
@@ -46,11 +48,15 @@ class MinigunWeapon : SpinUpWeapon
     {
         base.OnEquipped(player);
         this.player = player;
+        float shotRate = 1f / MathF.Max(0.02f, config.Cooldown);
+        loopVoice = Audio?.PlaySynth(SoundKey, configure: voice => voice.SetParam("shotRate", shotRate));
     }
 
     public override void OnUnequipped(Player player)
     {
         base.OnUnequipped(player);
+        loopVoice?.Stop(0.08f);
+        loopVoice = null;
         if (ReferenceEquals(this.player, player))
             this.player = null;
     }
@@ -69,6 +75,9 @@ class MinigunWeapon : SpinUpWeapon
                     tracers[i].Active = false;
             }
         }
+
+        loopVoice?.SetParam("spin", SpinUp);
+        loopVoice?.SetParam("firing", TriggerHeld && IsFullySpunUp ? 1f : 0f);
 
         fireCooldownRemaining = Math.Max(0f, fireCooldownRemaining - elapsed);
         if (!TriggerHeld || !IsFullySpunUp || fireCooldownRemaining > 0f)

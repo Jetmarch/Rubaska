@@ -4,6 +4,7 @@ using System.Globalization;
 using Gum;
 using Gum.Forms;
 using Gum.Forms.Controls;
+using Rubaska.Core.Audio;
 using Rubaska.Core.Config;
 using Rubaska.Core.Effects;
 using Rubaska.Core.Inputs;
@@ -44,6 +45,9 @@ namespace Rubaska.Core
 
         // Manages particle effects in the game.
         private ParticleManager particleManager;
+
+        // Synthesizes and streams libpd audio, and plays baked/legacy sound effects.
+        private LibPdAudioService audioService;
 
         /// <summary>
         /// Indicates if the game is running on a mobile platform.
@@ -98,9 +102,13 @@ namespace Rubaska.Core
             // Rebindable input actions read their custom bindings from the loaded settings.
             InputBindings.Initialize(settingsManager.Settings);
 
+            // Initialize the libpd audio service and share it as a game service.
+            audioService = new LibPdAudioService();
+            Services.AddService(typeof(IAudioService), audioService);
+
             // Apply audio settings now and whenever they change later.
-            AudioSettingsApplier.Apply(settingsManager.Settings);
-            settingsManager.Settings.PropertyChanged += (s, e) => AudioSettingsApplier.Apply(settingsManager.Settings);
+            AudioSettingsApplier.Apply(settingsManager.Settings, audioService);
+            settingsManager.Settings.PropertyChanged += (s, e) => AudioSettingsApplier.Apply(settingsManager.Settings, audioService);
 
             leaderboardManager = new SettingsManager<RubaskaLeaderboard>(storage);
             Services.AddService(typeof(SettingsManager<RubaskaLeaderboard>), leaderboardManager);
@@ -163,6 +171,8 @@ namespace Rubaska.Core
             base.Update(gameTime);
 
             EventBus.Flush();
+
+            audioService.Update(gameTime);
         }
 
         /// <summary>
@@ -211,6 +221,20 @@ namespace Rubaska.Core
 
             // Share the particle manager as a service.
             Services.AddService(typeof(ParticleManager), particleManager);
+
+            // Bake configured libpd patches and start the OpenAL synth stream.
+            audioService.Initialize(Content);
+            AudioSettingsApplier.Apply(settingsManager.Settings, audioService);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                audioService?.Dispose();
+            }
+
+            base.Dispose(disposing);
         }
     }
 }

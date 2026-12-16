@@ -1,0 +1,97 @@
+{
+  // libpd audio settings. Patches live in Audio/Patches/ (optional for now:
+  // missing patches fall back to "fallbacks" below or stay silent).
+  // "baked" renders one-shot .pd patches into SoundEffects at load time;
+  // "synth" routes keys to real-time [switch~]-gated slots in Audio/Patches/Main.pd.
+  "sampleRate": 48000,
+  "maxVoices": 16,
+  "streamBufferCount": 5,
+  "streamBufferFrames": 512,
+  "synthGain": 0.8,
+
+  "categoryGains": {
+    "weapons": 0.9,
+    "combat": 0.85,
+    "player": 1.0,
+    "enemies": 0.8,
+    "ui": 0.7
+  },
+
+  "fallbacks": {
+    "monsterKilled": "Sounds/MonsterKilled",
+    "playerKilled": "Sounds/PlayerKilled",
+    "playerPowerUp": "Sounds/PlayerPowerUp"
+  },
+
+  "baked": {
+    "uiMove": { "patch": "UI/UiMove.pd", "duration": 0.15, "gain": 0.6 },
+    "uiSelect": { "patch": "UI/UiSelect.pd", "duration": 0.3, "gain": 0.7 },
+    "uiBack": { "patch": "UI/UiBack.pd", "duration": 0.3, "gain": 0.65 },
+    "uiPause": { "patch": "UI/UiPause.pd", "duration": 0.35, "gain": 0.7 },
+    "upgradePick": { "patch": "UI/UpgradePick.pd", "duration": 0.5, "gain": 0.75 },
+    "footstep": { "patch": "Player/Footstep.pd", "duration": 0.2, "gain": 0.5 },
+    "dash": { "patch": "Player/Dash.pd", "duration": 0.35, "gain": 0.7 },
+    "orbPickup": { "patch": "Player/OrbPickup.pd", "duration": 0.25, "gain": 0.5 },
+    "playerPowerUp": { "patch": "Player/PlayerPowerUp.pd", "duration": 1.0, "gain": 0.8 },
+    "medCapsule": { "patch": "Player/MedCapsule.pd", "duration": 0.9, "gain": 0.8 },
+    "levelUp": { "patch": "Player/LevelUp.pd", "duration": 1.2, "gain": 0.8 },
+    "shieldRaise": { "patch": "Player/ShieldRaise.pd", "duration": 0.35, "gain": 0.7 },
+    "shieldBlock": { "patch": "Player/ShieldBlock.pd", "duration": 0.35, "gain": 0.7 },
+    "rifleReload": { "patch": "Weapons/RifleReload.pd", "duration": 0.7, "gain": 0.7 }
+  },
+
+  "synth": {
+    "rifle": { "patch": "Weapons/RifleShot.pd", "duration": 0.45, "gain": 0.75, "category": "weapons" },
+    "minigun": { "patch": "Weapons/MinigunLoop.pd", "duration": 0, "gain": 0.75, "category": "weapons", "priority": 2 },
+    "rayGun": { "patch": "Weapons/RayGunLoop.pd", "duration": 0, "gain": 0.75, "category": "weapons", "priority": 2 },
+    "sword": { "patch": "Weapons/SwordSwing.pd", "duration": 0.35, "gain": 0.75, "category": "weapons" },
+    "projectile": { "patch": "Weapons/MagicMissile.pd", "duration": 0.6, "gain": 0.65, "category": "weapons" },
+    "magicMissile": { "patch": "Weapons/MagicMissile.pd", "duration": 0.6, "gain": 0.65, "category": "weapons" },
+    "aura": { "patch": "Weapons/AuraLoop.pd", "duration": 0, "gain": 0.4, "category": "weapons", "priority": 1 },
+    "fireZone": { "patch": "Weapons/FireZone.pd", "duration": 0.8, "gain": 0.75, "category": "weapons" },
+    "orbitals": { "patch": "Weapons/OrbitalLoop.pd", "duration": 0, "gain": 0.35, "category": "weapons", "priority": 1 },
+    "shieldLoop": { "patch": "Player/ShieldLoop.pd", "duration": 0, "gain": 0.55, "category": "player", "priority": 2 },
+    "shieldPush": { "patch": "Player/ShieldPush.pd", "duration": 0.6, "gain": 0.85, "category": "player", "priority": 2 },
+
+    "hitPhysical": { "patch": "Combat/HitPhysical.pd", "duration": 0.25, "gain": 0.45, "category": "combat" },
+    "hitMagic": { "patch": "Combat/HitMagic.pd", "duration": 0.35, "gain": 0.45, "category": "combat" },
+    "hitElectric": { "patch": "Combat/HitElectric.pd", "duration": 0.25, "gain": 0.4, "category": "combat" },
+    "monsterKilled": { "patch": "Combat/MonsterKilled.pd", "duration": 0.6, "gain": 0.7, "category": "combat" },
+    "deathDefault": { "patch": "Combat/DeathDefault.pd", "duration": 0.7, "gain": 0.75, "category": "combat" },
+    "deathExplosion": { "patch": "Combat/DeathExplosion.pd", "duration": 1.0, "gain": 0.85, "category": "combat", "priority": 1 },
+    "deathIce": { "patch": "Combat/DeathIce.pd", "duration": 0.8, "gain": 0.75, "category": "combat" },
+    "deathFire": { "patch": "Combat/DeathFire.pd", "duration": 0.8, "gain": 0.75, "category": "combat" },
+    "deathElectric": { "patch": "Combat/DeathElectric.pd", "duration": 0.7, "gain": 0.75, "category": "combat" },
+    "lightningZap": { "patch": "Combat/LightningZap.pd", "duration": 0.35, "gain": 0.55, "category": "combat" },
+
+    "enemyShoot": { "patch": "Enemies/EnemyShoot.pd", "duration": 0.4, "gain": 0.5, "category": "enemies" },
+    "enemyCharge": { "patch": "Enemies/EnemyCharge.pd", "duration": 0.6, "gain": 0.55, "category": "enemies" },
+    "enemyTeleport": { "patch": "Enemies/EnemyTeleport.pd", "duration": 0.45, "gain": 0.5, "category": "enemies" },
+
+    "playerHurt": { "patch": "Player/PlayerHurt.pd", "duration": 0.35, "gain": 0.75, "category": "player", "priority": 2 },
+    "playerKilled": { "patch": "Player/PlayerKilled.pd", "duration": 1.2, "gain": 0.9, "category": "player", "priority": 3 }
+  },
+
+  "hitSounds": {
+    "rifle": "hitPhysical",
+    "minigun": "hitPhysical",
+    "rayGun": "hitElectric",
+    "sword": "hitPhysical",
+    "projectile": "hitMagic",
+    "magicMissile": "hitMagic",
+    "aura": "hitMagic",
+    "orbital": "hitMagic",
+    "groundZone": "hitPhysical"
+  },
+
+  "deathSounds": {
+    "default": "deathDefault",
+    "physical": "monsterKilled",
+    "bullet": "monsterKilled",
+    "magic": "deathDefault",
+    "explosion": "deathExplosion",
+    "fire": "deathFire",
+    "ice": "deathIce",
+    "electricity": "deathElectric"
+  }
+}

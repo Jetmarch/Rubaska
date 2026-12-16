@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Rubaska.Core.Audio;
 using Rubaska.Core.Config;
 using Rubaska.Core.Rendering;
 
@@ -21,6 +22,7 @@ class OrbitalWeapon : Weapon
     private Vector2 lastCenter;
     private float lastDistance;
     private int lastCount;
+    private ISynthVoice loopVoice;
 
     public OrbitalWeapon(string type, WeaponConfig config) : base(type, config)
     {
@@ -29,6 +31,8 @@ class OrbitalWeapon : Weapon
     public override void Update(GameTime gameTime, WeaponContext context)
     {
         float elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
+
+        loopVoice ??= context.Audio?.PlaySynth(SoundKey);
 
         angle += config.OrbitalAngularSpeed * elapsed;
 

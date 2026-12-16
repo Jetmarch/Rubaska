@@ -4,6 +4,7 @@ using System.Globalization;
 using Gum;
 using Gum.Forms.Controls;
 using Gum.GueDeriving;
+using Rubaska.Core.Audio;
 using Rubaska.Core.Effects;
 using Rubaska.Core.Inputs;
 using Rubaska.Core.Localization;
@@ -57,6 +58,8 @@ class SettingsScreen : GameScreen
     private GraphicsDeviceManager gdm;
     private SettingsManager<RubaskaSettings> settingsManager;
     private ParticleManager particleManager;
+    private IAudioService audio;
+    private int selectedTabIndex = -1;
 
     private List<CultureInfo> languages;
     private int currentLanguage;
@@ -92,6 +95,7 @@ class SettingsScreen : GameScreen
         gdm ??= ScreenManager.Game.Services.GetService<GraphicsDeviceManager>();
         settingsManager ??= ScreenManager.Game.Services.GetService<SettingsManager<RubaskaSettings>>();
         particleManager ??= ScreenManager.Game.Services.GetService<ParticleManager>();
+        audio ??= ScreenManager.Game.Services.GetService<IAudioService>();
 
         List<CultureInfo> cultures = LocalizationManager.GetSupportedCultures();
         languages = new List<CultureInfo>(cultures);
@@ -186,6 +190,7 @@ class SettingsScreen : GameScreen
 
         if (inputState.IsMenuCancel(ControllingPlayer, out _))
         {
+            audio?.PlayCue("uiBack");
             ExitScreen();
         }
     }
@@ -271,7 +276,11 @@ class SettingsScreen : GameScreen
             Width = 160,
             Height = 30,
         };
-        backButton.Click += (s, e) => ExitScreen();
+        backButton.Click += (s, e) =>
+        {
+            audio?.PlayCue("uiBack");
+            ExitScreen();
+        };
         rootPanel.AddChild(backButton);
     }
 
@@ -338,8 +347,8 @@ class SettingsScreen : GameScreen
             Width = 240,
             Height = 40,
         };
-        muteMusicToggle.Checked += (s, e) => settingsManager.Settings.MusicMuted = true;
-        muteMusicToggle.Unchecked += (s, e) => settingsManager.Settings.MusicMuted = false;
+        muteMusicToggle.Checked += (s, e) => { if (!syncingControls) { settingsManager.Settings.MusicMuted = true; audio?.PlayCue("uiSelect"); } };
+        muteMusicToggle.Unchecked += (s, e) => { if (!syncingControls) { settingsManager.Settings.MusicMuted = false; audio?.PlayCue("uiSelect"); } };
         page.AddChild(muteMusicToggle);
 
         muteSfxToggle = new ToggleButton
@@ -349,8 +358,8 @@ class SettingsScreen : GameScreen
             Width = 240,
             Height = 40,
         };
-        muteSfxToggle.Checked += (s, e) => settingsManager.Settings.SfxMuted = true;
-        muteSfxToggle.Unchecked += (s, e) => settingsManager.Settings.SfxMuted = false;
+        muteSfxToggle.Checked += (s, e) => { if (!syncingControls) { settingsManager.Settings.SfxMuted = true; audio?.PlayCue("uiSelect"); } };
+        muteSfxToggle.Unchecked += (s, e) => { if (!syncingControls) { settingsManager.Settings.SfxMuted = false; audio?.PlayCue("uiSelect"); } };
         page.AddChild(muteSfxToggle);
 
         syncingControls = true;
@@ -380,6 +389,7 @@ class SettingsScreen : GameScreen
             if (!syncingControls)
             {
                 settingsManager.Settings.SfxVolume = (float)sfxVolumeSlider.Value / 100f;
+                audio?.PlayCue("uiMove", gain: 0.5f);
             }
         };
     }
@@ -483,6 +493,10 @@ class SettingsScreen : GameScreen
 
     private void SelectTab(int index)
     {
+        if (selectedTabIndex >= 0 && selectedTabIndex != index)
+            audio?.PlayCue("uiMove");
+        selectedTabIndex = index;
+
         for (int i = 0; i < tabButtons.Count; i++)
         {
             tabButtons[i].IsChecked = i == index;

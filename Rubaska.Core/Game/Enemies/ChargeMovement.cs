@@ -1,5 +1,6 @@
 using System;
 using Microsoft.Xna.Framework;
+using Rubaska.Core.Audio;
 using Rubaska.Core.Config;
 
 namespace Rubaska.Core.Enemies;
@@ -78,6 +79,9 @@ class ChargeMovement : EnemyMovement
             phase = Phase.Rush;
             phaseTime = chargeParams.RushDuration;
             lockedHeading = enemy.Heading;
+
+            string cue = string.IsNullOrEmpty(config.Sound) ? "enemyCharge" : config.Sound;
+            context.Audio?.PlayCue(cue, gain: 0.7f);
         }
     }
 

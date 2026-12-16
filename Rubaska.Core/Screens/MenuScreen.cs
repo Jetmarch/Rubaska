@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Rubaska.Core;
+using Rubaska.Core.Audio;
 using Rubaska.Core.Inputs;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -18,6 +19,8 @@ abstract class MenuScreen : GameScreen
     private List<MenuEntry> menuEntries = new List<MenuEntry>();
     private int selectedEntry = 0;
     private string menuTitle;
+    private IAudioService audio;
+    private IAudioService Audio => audio ??= ScreenManager.Game.Services.GetService<IAudioService>();
     private Color menuTitleColor = new Color(0, 0, 0); // Default color is black. Use new Color(192, 192, 192) for off-white.
 
     /// <summary>
@@ -101,6 +104,8 @@ abstract class MenuScreen : GameScreen
             }
         }
 
+        int previousEntry = selectedEntry;
+
         // Move to the previous menu entry.
         if (inputState.IsMenuUp(ControllingPlayer))
         {
@@ -128,6 +133,9 @@ abstract class MenuScreen : GameScreen
 
             SetNextEnabledMenu();
         }
+
+        if (selectedEntry != previousEntry && menuEntries.Count > 0)
+            Audio?.PlayCue("uiMove");
 
         // Accept or cancel the menu.
         PlayerIndex playerIndex;
@@ -183,6 +191,7 @@ abstract class MenuScreen : GameScreen
     /// <param name="playerIndex">The index of the player who triggered the selection.</param>
     protected virtual void OnSelectEntry(int entryIndex, PlayerIndex playerIndex)
     {
+        Audio?.PlayCue("uiSelect");
         menuEntries[entryIndex].OnSelectEntry(playerIndex);
     }
 
@@ -192,6 +201,7 @@ abstract class MenuScreen : GameScreen
     /// <param name="playerIndex">The index of the player who triggered the cancellation.</param>
     protected virtual void OnCancel(PlayerIndex playerIndex)
     {
+        Audio?.PlayCue("uiBack");
         ExitScreen();
     }
 

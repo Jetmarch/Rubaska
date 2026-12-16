@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
+using Rubaska.Core.Audio;
 using Rubaska.Core.Effects;
 
 namespace Rubaska.Core.Weapons;
@@ -24,6 +25,7 @@ struct WeaponInput
 class WeaponContext
 {
     public Player Player { get; set; }
+    public IAudioService Audio { get; set; }
     public IReadOnlyList<Enemy> Enemies { get; set; }
     public WorldGrid Grid { get; set; }
     public Random Random { get; set; }

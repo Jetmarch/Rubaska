@@ -36,6 +36,9 @@ class EnemyConfig
     /// </summary>
     public string Attack { get; set; } = "contact";
 
+    /// <summary>Audio sound key for this enemy's attack; falls back to Attack when omitted.</summary>
+    public string Sound { get; set; }
+
     /// <summary>Relative chance of this type being picked by the arena spawner.</summary>
     public float SpawnWeight { get; set; } = 1f;
 
@@ -84,6 +87,7 @@ class EnemyConfig
         XpReward = other.XpReward;
         Movement = other.Movement;
         Attack = other.Attack;
+        Sound = other.Sound;
         SpawnWeight = other.SpawnWeight;
         BehaviorSections = other.BehaviorSections;
     }

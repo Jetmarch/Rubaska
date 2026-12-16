@@ -1,6 +1,7 @@
 using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Rubaska.Core.Audio;
 using Rubaska.Core.Config;
 using Rubaska.Core.Effects;
 using Rubaska.Core.Rendering;
@@ -38,6 +39,17 @@ abstract class Weapon
     public DamageType DamageType => config.DamageType;
 
     public string HitEffectKey => !string.IsNullOrEmpty(config.HitEffect) ? config.HitEffect : config.Behavior;
+
+    /// <summary>Audio cue key; falls back to Behavior when omitted in the weapon config.</summary>
+    public string SoundKey => !string.IsNullOrEmpty(config.Sound) ? config.Sound : config.Behavior;
+
+    /// <summary>Audio service injected by <see cref="WeaponSystem"/> when the weapon is added.</summary>
+    protected IAudioService Audio { get; private set; }
+
+    internal void SetAudio(IAudioService audio)
+    {
+        Audio = audio;
+    }
 
     public string DeathEffectKey => !string.IsNullOrEmpty(config.DeathEffect) ? config.DeathEffect : GetDamageTypeKey(config.DamageType);
 

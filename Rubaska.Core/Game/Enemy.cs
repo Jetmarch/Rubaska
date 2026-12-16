@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Rubaska.Core.Config;
@@ -35,8 +34,6 @@ class Enemy : ICollisionBody
 
     private SpriteEffects flip = SpriteEffects.None;
     private AnimationPlayer sprite;
-
-    private SoundEffect killedSound;
 
     private IEnemyMovement movement;
     private IEnemyAttack attack;
@@ -97,8 +94,6 @@ class Enemy : ICollisionBody
     public Enemy(ContentManager content)
     {
         this.content = content;
-
-        killedSound = content.Load<SoundEffect>("Sounds/MonsterKilled");
     }
 
     private void LoadContent(string spriteFolder)
@@ -254,7 +249,6 @@ class Enemy : ICollisionBody
         string deathEffectKey = !string.IsNullOrEmpty(info.DeathEffectKey) ? info.DeathEffectKey : "default";
         hideBodyOnDeath = GameConfig.GetDeathEffect(deathEffectKey).HideBody;
 
-        killedSound.Play();
         if (!hideBodyOnDeath)
             sprite.PlayAnimation(dieAnimation);
 

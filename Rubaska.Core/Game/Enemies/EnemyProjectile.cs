@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Rubaska.Core.Audio;
 using Rubaska.Core.Rendering;
 
 namespace Rubaska.Core.Enemies;
@@ -17,7 +18,7 @@ class EnemyProjectile : Projectile
     /// deactivates the projectile. Projectiles swallowed by a raised shield
     /// cone are deactivated without dealing damage.
     /// </summary>
-    public bool TryHit(Player player, float damageMultiplier)
+    public bool TryHit(Player player, float damageMultiplier, IAudioService audio = null)
     {
         if (player.IsInvulnerable)
             return false;
@@ -27,6 +28,7 @@ class EnemyProjectile : Projectile
 
         if (player.IsDamageBlockedFrom(Position))
         {
+            audio?.PlayCue("shieldBlock", gain: 0.7f);
             Deactivate();
             return true;
         }

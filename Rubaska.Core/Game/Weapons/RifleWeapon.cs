@@ -1,5 +1,6 @@
 using System;
 using Microsoft.Xna.Framework;
+using Rubaska.Core.Audio;
 using Rubaska.Core.Config;
 
 namespace Rubaska.Core.Weapons;
@@ -65,6 +66,7 @@ class RifleWeapon : ActiveWeapon
 
     private void StartReload(WeaponContext context)
     {
+        context.Audio?.PlayCue("rifleReload");
         reloadDuration = Math.Max(0.05f,
             config.ReloadTime * context.Player.Stats.CooldownMultiplier * Stats.CooldownMultiplier);
         reloadRemaining = reloadDuration;
@@ -72,6 +74,8 @@ class RifleWeapon : ActiveWeapon
 
     protected override void Fire(WeaponContext context)
     {
+        context.Audio?.PlayCue(SoundKey, pitch: (float)(context.Random.NextDouble() * 0.12 - 0.06));
+
         Vector2 direction = context.Input.AimDirection;
         if (direction.LengthSquared() < 0.0001f)
             direction = Vector2.UnitX;

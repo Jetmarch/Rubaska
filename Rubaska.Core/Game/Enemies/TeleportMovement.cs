@@ -1,5 +1,6 @@
 using System;
 using Microsoft.Xna.Framework;
+using Rubaska.Core.Audio;
 
 namespace Rubaska.Core.Enemies;
 
@@ -44,6 +45,9 @@ class TeleportMovement : WalkMovement
             + (float)context.Random.NextDouble() * (1f - teleportParams.MinRadiusFraction);
 
         context.Enemy.Position += new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * teleportParams.Radius * fraction;
+
+        string cue = string.IsNullOrEmpty(context.Enemy.Config.Sound) ? "enemyTeleport" : context.Enemy.Config.Sound;
+        context.Audio?.PlayCue(cue, gain: 0.7f, pitch: (float)(context.Random.NextDouble() * 0.1 - 0.05));
     }
 
     public override void OnDamaged()

@@ -1,10 +1,10 @@
 using System;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Rubaska.Core.Abilities;
+using Rubaska.Core.Audio;
 using Rubaska.Core.Config;
 using Rubaska.Core.Inputs;
 using Rubaska.Core.Items;
@@ -18,6 +18,7 @@ class Player : ICollisionBody
     private const float GamePadDeadZoneSquared = 0.25f;
 
     private readonly ContentManager content;
+    private readonly IAudioService audio;
     private BakedCharacterSet model;
 
     private string currentClip = "Idle";
@@ -26,8 +27,7 @@ class Player : ICollisionBody
     private bool isClipFinished;
     private Vector2 facing = -Vector2.UnitX;
 
-    private SoundEffect killedSound;
-    private SoundEffect powerUpSound;
+    private float footstepTimer;
 
     private bool isAlive;
     public bool IsAlive => isAlive;
@@ -86,9 +86,10 @@ class Player : ICollisionBody
         Color.Yellow,
     };
 
-    public Player(ContentManager content, Vector2 position, CharacterConfig character, BakedCharacterSet model)
+    public Player(ContentManager content, Vector2 position, CharacterConfig character, BakedCharacterSet model, IAudioService audio)
     {
         this.content = content;
+        this.audio = audio;
         Character = character;
         this.model = model;
 
@@ -133,9 +134,6 @@ class Player : ICollisionBody
     private void LoadContent()
     {
         LoadContentBounds();
-
-        killedSound = content.Load<SoundEffect>("Sounds/PlayerKilled");
-        powerUpSound = content.Load<SoundEffect>("Sounds/PlayerPowerUp");
     }
 
     public void Reset(Vector2 position)
@@ -151,6 +149,7 @@ class Player : ICollisionBody
         Health = MaxHealth;
         Level = 1;
         Experience = 0f;
+        footstepTimer = 0f;
         isAlive = true;
         PlayClip("Idle");
     }
@@ -169,8 +168,11 @@ class Player : ICollisionBody
 
         HandleInput(inputState, camera);
 
-        if (inputState.IsDashPressed())
-            Dash.TryStart(movement.LengthSquared() > 0.0001f ? movement : lastMoveDirection, Stats);
+        if (inputState.IsDashPressed()
+            && Dash.TryStart(movement.LengthSquared() > 0.0001f ? movement : lastMoveDirection, Stats))
+        {
+            audio?.PlayCue("dash", pitch: (float)(Random.Shared.NextDouble() * 0.12 - 0.06));
+        }
 
         Move(elapsed);
         AdvanceAnimation(elapsed);
@@ -266,11 +268,26 @@ class Player : ICollisionBody
         {
             facing = Vector2.Normalize(Velocity);
             PlayClip("Run");
+            UpdateFootsteps(elapsed);
         }
         else
         {
+            footstepTimer = 0.12f;
             PlayClip("Idle");
         }
+    }
+
+    private void UpdateFootsteps(float elapsed)
+    {
+        if (Dash.IsDashing)
+            return;
+
+        footstepTimer -= elapsed;
+        if (footstepTimer > 0f)
+            return;
+
+        footstepTimer = 0.32f;
+        audio?.PlayCue("footstep", gain: 0.55f, pitch: (float)(Random.Shared.NextDouble() * 0.16 - 0.08));
     }
 
     /// <summary>
@@ -302,7 +319,10 @@ class Player : ICollisionBody
             return;
 
         if (sourcePosition.HasValue && IsDamageBlockedFrom(sourcePosition.Value))
+        {
+            audio?.PlayCue("shieldBlock", gain: 0.8f);
             return;
+        }
 
         Health -= damage;
         EventBus.Raise(new PlayerDamaged(damage));
@@ -342,7 +362,6 @@ class Player : ICollisionBody
     public void OnKilled()
     {
         isAlive = false;
-        killedSound.Play();
         PlayClip("Die");
         EventBus.Raise(new PlayerDied());
     }
@@ -350,7 +369,7 @@ class Player : ICollisionBody
     internal void PowerUp()
     {
         powerUpTime = GameConfig.Player.MaxPowerUpTime;
-        powerUpSound.Play();
+        audio?.PlayCue("playerPowerUp");
     }
 
     public void Draw(GameTime gameTime, BillboardRenderer renderer, ArenaCamera camera, ArenaLighting lighting)

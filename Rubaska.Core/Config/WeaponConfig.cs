@@ -31,6 +31,9 @@ class WeaponConfig
     /// <summary>Visual hit effect key; falls back to Behavior when omitted.</summary>
     public string HitEffect { get; set; }
 
+    /// <summary>Audio sound key; falls back to Behavior when omitted.</summary>
+    public string Sound { get; set; }
+
     /// <summary>Status effect id from Config/effects/status/ or an inline config object.</summary>
     public WeaponEffectReference Effect { get; set; }
 
@@ -115,6 +118,7 @@ class WeaponConfig
         DamageType = other.DamageType;
         DeathEffect = other.DeathEffect;
         HitEffect = other.HitEffect;
+        Sound = other.Sound;
         Effect = other.Effect;
         cachedTint = null;
         Targeting = other.Targeting;

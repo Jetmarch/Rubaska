@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using Rubaska.Core.Audio;
 
 namespace Rubaska.Core.Enemies;
 
@@ -53,5 +54,8 @@ class ProjectileAttack : ContactAttack
         context.Projectiles.Spawn(enemy.Position, Vector2.Normalize(toPlayer),
             projectileParams.Speed, projectileParams.Damage, projectileParams.Radius, projectileParams.Lifetime);
         fireCooldown = projectileParams.Interval;
+
+        string cue = string.IsNullOrEmpty(enemy.Config.Sound) ? "enemyShoot" : enemy.Config.Sound;
+        context.Audio?.PlayCue(cue, gain: 0.7f, pitch: (float)(context.Random.NextDouble() * 0.14 - 0.07));
     }
 }

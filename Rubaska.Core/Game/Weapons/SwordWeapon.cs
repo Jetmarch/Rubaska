@@ -1,6 +1,7 @@
 using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Rubaska.Core.Audio;
 using Rubaska.Core.Config;
 using Rubaska.Core.Rendering;
 
@@ -41,6 +42,8 @@ class SwordWeapon : ActiveWeapon
 
     private void Swing(WeaponContext context)
     {
+        context.Audio?.PlayCue(SoundKey);
+
         Vector2 origin = context.Player.Position;
         Vector2 direction = context.Input.AimDirection;
         if (direction.LengthSquared() < 0.0001f)

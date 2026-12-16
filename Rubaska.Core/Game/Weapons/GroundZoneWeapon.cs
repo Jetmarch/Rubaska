@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using Rubaska.Core.Audio;
 using Rubaska.Core.Config;
 
 namespace Rubaska.Core.Weapons;
@@ -15,6 +16,8 @@ class GroundZoneWeapon : Weapon
 
     protected override void Fire(WeaponContext context)
     {
+        context.Audio?.PlayCue(SoundKey);
+
         PlayerStats stats = context.Player.Stats;
 
         float damage = config.Damage * stats.DamageMultiplier * Stats.DamageMultiplier;

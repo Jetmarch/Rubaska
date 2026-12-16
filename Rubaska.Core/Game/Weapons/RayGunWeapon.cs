@@ -1,6 +1,7 @@
 using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Rubaska.Core.Audio;
 using Rubaska.Core.Config;
 using Rubaska.Core.Rendering;
 
@@ -17,6 +18,7 @@ class RayGunWeapon : SpinUpWeapon
 
     private Player player;
     private float damageTickRemaining;
+    private ISynthVoice loopVoice;
 
     private Vector2 beamDirection = Vector2.UnitX;
     private float beamRange;
@@ -31,11 +33,14 @@ class RayGunWeapon : SpinUpWeapon
     {
         base.OnEquipped(player);
         this.player = player;
+        loopVoice = Audio?.PlaySynth(SoundKey);
     }
 
     public override void OnUnequipped(Player player)
     {
         base.OnUnequipped(player);
+        loopVoice?.Stop(0.08f);
+        loopVoice = null;
         if (ReferenceEquals(this.player, player))
             this.player = null;
     }
@@ -44,6 +49,9 @@ class RayGunWeapon : SpinUpWeapon
     {
         visualTime += elapsed;
         UpdateBeamGeometry(context, elapsed);
+
+        loopVoice?.SetParam("spin", SpinUp);
+        loopVoice?.SetParam("firing", TriggerHeld && IsFullySpunUp ? 1f : 0f);
 
         if (!TriggerHeld || !IsFullySpunUp)
         {

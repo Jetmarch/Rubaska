@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Rubaska.Core;
+using Rubaska.Core.Audio;
 using Rubaska.Core.Config;
 using Rubaska.Core.Inputs;
 using Rubaska.Core.Localization;
@@ -79,6 +80,8 @@ class LevelUpScreen : GameScreen
 
     private void SelectUpgrade(int index)
     {
+        ScreenManager.Game.Services.GetService<IAudioService>()?.PlayCue("upgradePick");
+
         if (UpgradeConstants.UseUpgradeBoard)
             ScreenManager.AddScreen(new ShapePlacementScreen(upgrades, board, offers[index]), ControllingPlayer);
         else

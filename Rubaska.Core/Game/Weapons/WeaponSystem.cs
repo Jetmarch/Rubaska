@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Rubaska.Core.Audio;
 using Rubaska.Core.Config;
 using Rubaska.Core.Effects;
 using Rubaska.Core.Rendering;
@@ -36,7 +37,7 @@ class WeaponSystem
     private Texture2D circleTexture;
     private Texture2D ringTexture;
 
-    public WeaponSystem(Player player)
+    public WeaponSystem(Player player, IAudioService audio = null)
     {
         this.player = player;
 
@@ -46,6 +47,7 @@ class WeaponSystem
         context = new WeaponContext
         {
             Player = player,
+            Audio = audio,
             Random = new Random(),
             Projectiles = projectiles,
             Zones = zones,
@@ -72,6 +74,7 @@ class WeaponSystem
         }
 
         Weapon weapon = WeaponFactory.Create(type, config);
+        weapon.SetAudio(context.Audio);
         if (weapon.IsActive)
         {
             if (activeWeapon != null)

@@ -8,9 +8,13 @@
       <PrivateAssets>All</PrivateAssets>
     </PackageReference>
     <PackageReference Include="Gum.MonoGame" Version="2026.12.2.1" />
+    <PackageReference Include="LibPDBinding" Version="0.15.0" />
   </ItemGroup>
   <ItemGroup>
     <None Update="Config\**\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="Audio\Patches\**\*.pd">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>

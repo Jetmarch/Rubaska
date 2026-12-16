@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Rubaska.Core.Audio;
 using Rubaska.Core.Config;
 using Rubaska.Core.Rendering;
 
@@ -23,6 +24,7 @@ class ShieldItem : Item
     private Player player;
     private Vector2 aimDirection = Vector2.UnitX;
     private bool isRaised;
+    private ISynthVoice loopVoice;
 
     private float cooldownRemaining;
     private float cooldownDuration;
@@ -73,6 +75,8 @@ class ShieldItem : Item
         player = null;
         isRaised = false;
         pushVisualRemaining = 0f;
+        loopVoice?.Stop(0.05f);
+        loopVoice = null;
     }
 
     public override void Update(GameTime gameTime, ItemContext context)
@@ -91,9 +95,25 @@ class ShieldItem : Item
         else
             aimDirection.Normalize();
 
+        bool wasRaised = isRaised;
         isRaised = context.Input.UseItemHeld && context.Player.IsAlive;
+
+        if (isRaised && !wasRaised)
+        {
+            context.Audio?.PlayCue("shieldRaise");
+            loopVoice = context.Audio?.PlaySynth("shieldLoop");
+        }
+        else if (!isRaised && wasRaised)
+        {
+            loopVoice?.Stop(0.08f);
+            loopVoice = null;
+        }
+
         if (isRaised && context.Input.AttackPressed && cooldownRemaining <= 0f)
+        {
+            context.Audio?.PlayCue("shieldPush");
             Push(context);
+        }
     }
 
     public override bool BlocksDamageFrom(Vector2 sourcePosition)

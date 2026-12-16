@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Rubaska.Core.Audio;
 using Rubaska.Core.Config;
 using Rubaska.Core.Rendering;
 
@@ -19,6 +20,7 @@ class AuraWeapon : Weapon
 
     private Vector2 lastCenter;
     private float lastRadius;
+    private ISynthVoice loopVoice;
 
     public AuraWeapon(string type, WeaponConfig config) : base(type, config)
     {
@@ -27,6 +29,8 @@ class AuraWeapon : Weapon
     public override void Update(GameTime gameTime, WeaponContext context)
     {
         float elapsed = (float)gameTime.ElapsedGameTime.TotalSeconds;
+
+        loopVoice ??= context.Audio?.PlaySynth(SoundKey);
 
         tickRemaining -= elapsed;
         tickFlash += elapsed;
